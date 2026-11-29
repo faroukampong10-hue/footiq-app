@@ -372,6 +372,50 @@ const t=e.target.closest("[data-mtab]");if(t&&S.tab==="match"){S.mt.tab=t.datase
 if(e.target.closest("[data-mb]")){S.tab=S.mf||"scores";window.scrollTo(0,0);render()}});
 setInterval(()=>{if(S.tab==="match"&&document.visibilityState==="visible"&&Date.now()-TRY>=30000)load()},5000);
 })();
+/* FootIQ step A: tappable matches everywhere, Table inside the match page, league table link, refresh and Back button */
+(function(){
+const KOF={PL:"pl",PD:"sp",SA:"it",BL1:"de",FL1:"fr",DED:"nl",PPL:"pt",ELC:"en2"};
+const CMP={pl:"PL",sp:"PD",it:"SA",de:"BL1",fr:"FL1",nl:"DED",pt:"PPL",en2:"ELC"};
+const ti=TABS.findIndex(t=>t[0]==="table");if(ti>=0)TABS.splice(ti,1);
+let stack=[],last="",pop=false,started=false,armed=0;
+const snap=()=>({tab:S.tab,view:S.view,team:S.team,K:K,mt:S.mt||null,mf:S.mf||"",tbf:S.tbFrom||""});
+const idOf=s=>s.tab+"|"+(s.tab==="team"?s.team:"")+"|"+(s.tab==="match"&&s.mt?s.mt.comp+s.mt.home+s.mt.away+s.mt.utc:"");
+function save(){try{sessionStorage.setItem("fiq_nav",JSON.stringify({stack:stack}))}catch(e){}}
+function toast(t){let d=document.getElementById("toast");if(!d){d=document.createElement("div");d.id="toast";d.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:18px;padding:8px 14px;font-size:13px;z-index:9";document.body.appendChild(d)}d.textContent=t;d.style.display="block";setTimeout(()=>{d.style.display="none"},2000)}
+function restore(s){pop=true;S.tab=s.tab;S.view=s.view;S.team=s.team;S.mt=s.mt;S.mf=s.mf;S.tbFrom=s.tbf;S.sim=null;
+if(s.K!==K&&LG[s.K]){K=s.K;D=LG[K];CODE=D.codes;build()}render()}
+try{const st=history.state,raw=sessionStorage.getItem("fiq_nav");if(raw&&st&&typeof st.fiq==="number"){const a=JSON.parse(raw).stack.slice(0,st.fiq),s=a[a.length-1];
+if(s){stack=a;started=true;S.tab=s.tab;S.view=s.view;S.team=s.team;S.mt=s.mt;S.mf=s.mf;S.tbFrom=s.tbf;K=s.K;last=idOf(s)}}}catch(e){}
+function track(){const s=snap(),id=idOf(s);
+if(pop){pop=false;last=id;if(stack.length)stack[stack.length-1]=s}
+else if(started&&id!==last){stack.push(s);try{history.pushState({fiq:stack.length},"")}catch(e){}last=id}
+else{last=id;if(started&&stack.length)stack[stack.length-1]=s}
+save()}
+function tbHTML(m){return'<div class="card" style="padding:6px 8px;overflow-x:auto"><table><thead><tr><th>#</th><th class="t">Team</th><th>P</th><th>GD</th><th>Pts</th></tr></thead><tbody>'+TB.map(x=>'<tr data-tm="'+x.t.replace(/"/g,"")+'" style="cursor:pointer;'+(x.t===m.home||x.t===m.away?"background:rgba(46,204,113,.2)":"")+'"><td>'+x.pos+'</td><td class="t" style="white-space:normal"><span style="display:flex;align-items:center;gap:6px">'+bd(x.t,20)+x.t+"</span></td><td>"+x.P+"</td><td>"+(x.GF-x.GA)+"</td><td><b>"+x.Pts+"</b></td></tr>").join("")+'</tbody></table></div><div class="s" style="margin-top:6px">The two teams are shaded. Tap a team for its page.</div>'}
+function mtab(){const m=S.mt,k=KOF[m.comp];if(!k||!LG[k])return;const can=!!document.querySelector('[data-mtab="wi"]'),a=m.tab==="tb"?"tb":m.tab==="wi"&&can?"wi":"ov",b=(id,l)=>'<button data-mtab="'+id+'" class="'+(a===id?"on":"")+'">'+l+"</button>";
+const h='<div class="chips">'+b("ov","Overview")+(can?b("wi","What if"):"")+b("tb","Table")+"</div>",c=document.querySelector("#v .chips");
+if(c)c.outerHTML=h;else document.getElementById("mh").insertAdjacentHTML("afterend",h);
+if(a==="tb")document.getElementById("mb").innerHTML=tbHTML(m).replace(/Nott'm/g,"Nott\u2019m")}
+function homeBits(){const v=document.getElementById("v"),c=v.querySelector(".chips");if(c)c.insertAdjacentHTML("afterend",'<button data-lt="1" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:700 13px system-ui;min-height:44px;text-align:left">League table \u203a</button>');
+const f=[...v.querySelectorAll(".card")].find(x=>x.textContent.indexOf("FEATURED")===0);if(f&&D.up&&D.up[0]){f.setAttribute("data-o",key(D.up[0]));f.style.cursor="pointer"}}
+const R4=render;
+render=function(){R4();try{if(S.tab==="match")mtab();else if(S.tab==="home")homeBits()}catch(e){}track()};
+function open(comp,h,a,utc,st,hg,ag){const b=document.createElement("div");b.dataset.mt=[comp,h,a,utc,st,hg,ag].join("|");document.body.appendChild(b);b.click();b.remove()}
+document.addEventListener("click",e=>{
+if(!started){started=true;try{history.replaceState({fiq:"exit"},"");stack=[snap()];last=idOf(stack[0]);history.pushState({fiq:1},"")}catch(x){started=false}}
+const tm=e.target.closest("[data-tm]");if(tm&&S.tab==="match")S.tbFrom="match";
+const t=e.target.closest("[data-t]");
+if(t&&S.tab==="team"&&S.tbFrom==="match"&&t.dataset.t==="table"){e.stopImmediatePropagation();S.tbFrom="";if(stack.length>1)history.back();else{S.tab="match";render()}return}
+if(t)S.tbFrom="";
+if(e.target.closest("[data-mb]")&&stack.length>1){e.stopImmediatePropagation();history.back();return}
+if(e.target.closest("[data-lt]")){e.stopImmediatePropagation();S.tab="table";window.scrollTo(0,0);render();return}
+const o=e.target.closest("[data-o]");if(o&&D&&D.up&&CMP[K]){const m=D.up.find(x=>key(x)===o.dataset.o);if(m){e.stopImmediatePropagation();open(CMP[K],m[2],m[3],m[0]+"T"+m[1]+":00Z","TIMED","","");return}}
+const r=e.target.closest(".row");if(r&&!r.dataset.mt&&S.tab==="matches"&&S.view==="res"&&CMP[K]){const s=r.querySelectorAll(":scope>span");if(s.length===2){const h=s[0].textContent.replace(/\u2019/g,"'"),a=s[1].textContent.replace(/\u2019/g,"'"),x=D.res.find(y=>y[1]===h&&y[2]===a);if(x){e.stopImmediatePropagation();open(CMP[K],h,a,x[0]+"T12:00:00Z","FINISHED",x[3],x[4])}}}
+},true);
+addEventListener("popstate",e=>{const s=e.state||{};
+if(s.fiq==="exit"){if(armed>Date.now()){history.back();return}armed=Date.now()+2000;toast("Press back again to exit");history.forward();return}
+if(typeof s.fiq==="number"&&stack[s.fiq-1]){stack=stack.slice(0,s.fiq);restore(stack[s.fiq-1])}});
+})();
 })();
 init();
 </script>
