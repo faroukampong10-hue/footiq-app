@@ -416,7 +416,35 @@ addEventListener("popstate",e=>{const s=e.state||{};
 if(s.fiq==="exit"){if(armed>Date.now()){history.back();return}armed=Date.now()+2000;toast("Press back again to exit");history.forward();return}
 if(typeof s.fiq==="number"&&stack[s.fiq-1]){stack=stack.slice(0,s.fiq);restore(stack[s.fiq-1])}});
 })();
-})();
+/* FootIQ step B: season stats bars, head-to-head, new What if presets, swipe between days on Scores */
+(function(){
+const KOF={PL:"pl",PD:"sp",SA:"it",BL1:"de",FL1:"fr",DED:"nl",PPL:"pt",ELC:"en2"};
+const P2={da:{da:-10},bh:{hf:1.25}};
+const PS={ha:{ah:-15},aa:{aa:-15},hd:{dh:-10},nh:{hf:1},r:{},da:{da:-10},bh:{hf:1.25}};
+function gpg(L,t){let g=0,f=0,a=0;L.res.forEach(r=>{if(r[1]===t){g++;f+=r[3];a+=r[4]}else if(r[2]===t){g++;f+=r[4];a+=r[3]}});return g?[f/g,a/g]:[0,0]}
+function cmp(l,a,b,low,d){const t=a+b||1,ba=low?a<=b:a>=b,bb=low?b<=a:b>=a;
+return'<div style="margin-top:10px"><div class="s" style="text-align:center">'+l+'</div><div style="display:flex;align-items:center;gap:8px;margin-top:3px"><b style="width:38px;text-align:right;font-size:13px">'+a.toFixed(d)+'</b><div style="flex:1;display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden"><i style="width:'+Math.round(a/t*100)+'%;background:'+(ba?"var(--ac)":"var(--gr)")+'"></i><i style="flex:1;background:'+(bb?"var(--ac)":"var(--gr)")+'"></i></div><b style="width:38px;font-size:13px">'+b.toFixed(d)+"</b></div></div>"}
+function extras(){const m=S.mt,k=KOF[m.comp],L=k&&LG[k],on=document.querySelector("#v [data-mtab].on"),tab=on?on.dataset.mtab:"ov",mb=document.getElementById("mb");
+if(!L||!mb)return;
+if(tab==="ov"&&L.ts&&L.ts[m.home]&&L.ts[m.away]){const a=L.ts[m.home],b=L.ts[m.away],ga=gpg(L,m.home),gb=gpg(L,m.away);
+let h=hd("Season stats","per game")+card('<div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px"><span>'+esc2(q(m.home))+"</span><span>"+esc2(q(m.away))+"</span></div>"+cmp("Goals",ga[0],gb[0],false,2)+cmp("Conceded",ga[1],gb[1],true,2)+cmp("Shots",a[0],b[0],false,1)+cmp("Shots on target",a[1],b[1],false,1));
+const r=L.res.find(x=>x[1]===m.away&&x[2]===m.home);
+if(r)h+=hd("Head-to-head","this season")+card('<div class="kv" style="border-top:0"><span class="s">'+new Date(r[0]+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})+'</span><span style="flex:1;text-align:right">'+esc2(q(r[1]))+'</span><b style="margin:0 10px">'+r[3]+" \u2013 "+r[4]+'</b><span style="flex:1">'+esc2(q(r[2]))+"</span></div>");
+mb.insertAdjacentHTML("beforeend",h)}
+if(tab==="wi"&&document.querySelector("[data-p]")){const f=document.querySelector("[data-p]"),row=f.parentNode,st=f.getAttribute("style");
+if(!row.querySelector("[data-p2]")){const nb=(i,l)=>'<button data-p2="'+i+'" style="'+st+'">'+l+"</button>";row.insertAdjacentHTML("beforeend",nb("da","Away defender out")+nb("bh","Big home edge (1.25)"))}
+hl()}}
+function hl(){const z=S.sim;if(!z)return;document.querySelectorAll("[data-p],[data-p2]").forEach(b=>{const p=PS[b.dataset.p||b.dataset.p2]||{},on=z.ah===(p.ah||0)&&z.dh===(p.dh||0)&&z.aa===(p.aa||0)&&z.da===(p.da||0)&&z.hf===(p.hf||1.16);
+b.style.background=on?"var(--ac)":"var(--card)";b.style.color=on?"#06210f":"var(--tx)";b.style.borderColor=on?"var(--ac)":"var(--line)"})}
+const R6=render;
+render=function(){R6();try{if(S.tab==="match")extras()}catch(e){}};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-p2]");if(b&&S.sim){S.sim=Object.assign({i:S.sim.i,ah:0,dh:0,aa:0,da:0,hf:1.16},P2[b.dataset.p2]);render()}});
+document.addEventListener("input",()=>{try{hl()}catch(e){}});
+let sx=0,sy=0,ok=false;
+document.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;ok=S.tab==="scores"&&!e.target.closest(".chips")&&!!e.target.closest("#v")},{passive:true});
+document.addEventListener("touchend",e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)<60||Math.abs(dx)<1.5*Math.abs(dy))return;
+const on=document.querySelector("[data-sd].on");if(!on)return;const n=document.querySelector('[data-sd="'+(+on.dataset.sd+(dx<0?1:-1))+'"]');if(!n)return;n.click();const p=n.parentNode;p.scrollTo({left:n.offsetLeft-p.clientWidth/2+n.offsetWidth/2,behavior:"smooth"})},{passive:true});
+})();})();
 init();
 </script>
 </body>
