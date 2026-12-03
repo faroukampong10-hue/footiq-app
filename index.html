@@ -444,6 +444,35 @@ let sx=0,sy=0,ok=false;
 document.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;ok=S.tab==="scores"&&!e.target.closest(".chips")&&!!e.target.closest("#v")},{passive:true});
 document.addEventListener("touchend",e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)<60||Math.abs(dx)<1.5*Math.abs(dy))return;
 const on=document.querySelector("[data-sd].on");if(!on)return;const n=document.querySelector('[data-sd="'+(+on.dataset.sd+(dx<0?1:-1))+'"]');if(!n)return;n.click();const p=n.parentNode;p.scrollTo({left:n.offsetLeft-p.clientWidth/2+n.offsetWidth/2,behavior:"smooth"})},{passive:true});
+})();
+/* FootIQ step C: favourite teams (star) pinned on Home and Scores, and the old model checks collapsed on Model */
+(function(){
+const CMP={pl:"PL",sp:"PD",it:"SA",de:"BL1",fr:"FL1",nl:"DED",pt:"PPL",en2:"ELC"};
+const norm=x=>{x=String(x||"");return x==="Paris FC"?x:x.replace(/ (FC|AFC|CF)$/,"")};
+const get=()=>{try{return JSON.parse(localStorage.getItem("fiq_fav")||"[]")}catch(e){return[]}};
+const put=a=>{try{localStorage.setItem("fiq_fav",JSON.stringify(a))}catch(e){}};
+const star=t=>'<button data-fav="'+esc2(norm(t))+'" aria-label="Favourite team" style="background:none;border:0;color:var(--am);font-size:22px;min-height:40px;min-width:40px;cursor:pointer">'+(get().indexOf(norm(t))>=0?"\u2605":"\u2606")+"</button>";
+function mstars(){if(document.querySelector("#mh [data-fav]")||!S.mt)return;const s=document.querySelectorAll('#mh div[style*="text-align:center;flex:1"]');[S.mt.home,S.mt.away].forEach((t,i)=>{if(s[i])s[i].insertAdjacentHTML("beforeend",star(t))})}
+function tstar(){const d=[...document.querySelectorAll("#v div")].find(x=>x.textContent===S.team&&x.style.fontSize==="18px");if(d&&!d.querySelector("[data-fav]"))d.insertAdjacentHTML("beforeend",star(S.team))}
+function pinScores(){const sc=document.getElementById("sc");if(!sc||sc.querySelector("#favs"))return;const f=get();if(!f.length)return;
+const rows=[...sc.querySelectorAll(".row[data-mt]")].filter(r=>{const a=r.dataset.mt.split("|");return f.indexOf(norm(a[1]))>=0||f.indexOf(norm(a[2]))>=0});
+if(rows.length)sc.insertAdjacentHTML("afterbegin",hd("\u2605 My teams",rows.length+(rows.length>1?" matches":" match"))+'<div class="card" id="favs">'+rows.map(r=>r.outerHTML).join("")+"</div>")}
+function pinHome(){const f=get();if(!f.length)return;const out=[];
+Object.keys(LG).forEach(k=>{(LG[k].up||[]).forEach(u=>{if(f.indexOf(norm(u[2]))>=0||f.indexOf(norm(u[3]))>=0)out.push([k,u])})});
+if(!out.length)return;out.sort((a,b)=>(a[1][0]+a[1][1]).localeCompare(b[1][0]+b[1][1]));
+const rows=out.slice(0,6).map(x=>{const k=x[0],u=x[1];return'<div class="row" data-mt="'+esc2([CMP[k],u[2],u[3],u[0]+"T"+u[1]+":00Z","TIMED","",""].join("|"))+'" style="cursor:pointer;flex-wrap:wrap"><span class="s" style="width:62px;flex:none">'+new Date(u[0]+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"})+"<br>"+u[1]+'</span><span style="flex:1;font-size:13px;font-weight:600">'+esc2(q(u[2]))+'</span><span class="s">v</span><span style="flex:1;text-align:right;font-size:13px;font-weight:600">'+esc2(q(u[3]))+'</span><div style="flex-basis:100%;padding-left:70px"><div style="max-width:220px">'+bar(u[4],u[5],u[6],6)+"</div></div></div>"}).join("");
+const a=document.querySelector("#v [data-lt]")||document.querySelector("#v .chips");if(a)a.insertAdjacentHTML("afterend",hd("\u2605 My teams","Next matches")+card(rows))}
+function modelBits(){const v=document.getElementById("v"),h=[...v.querySelectorAll(".h")].find(x=>x.textContent.indexOf(D.histTitle)===0);if(!h)return;const c=h.nextElementSibling,o=!!S.histOpen;
+h.style.display=o?"":"none";if(c)c.style.display=o?"":"none";
+h.insertAdjacentHTML("beforebegin",'<button data-hist="1" style="width:100%;margin-top:14px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:700 13px system-ui;min-height:44px;text-align:left">'+(o?"Hide how this model was checked \u2039":"How this model was checked \u203a")+"</button>")}
+const R7=render;
+render=function(){R7();try{if(S.tab==="match")mstars();else if(S.tab==="team")tstar();else if(S.tab==="home")pinHome();else if(S.tab==="model")modelBits()}catch(e){}};
+const v=document.getElementById("v");let busy=false;
+const ob=new MutationObserver(()=>{if(busy)return;busy=true;ob.disconnect();try{if(S.tab==="scores")pinScores();else if(S.tab==="match")mstars()}catch(e){}ob.observe(v,{childList:true,subtree:true});busy=false});
+ob.observe(v,{childList:true,subtree:true});
+document.addEventListener("click",e=>{const f=e.target.closest("[data-fav]");
+if(f){const n=f.dataset.fav,a=get(),i=a.indexOf(n);if(i>=0)a.splice(i,1);else a.push(n);put(a);document.querySelectorAll("[data-fav]").forEach(b=>{if(b.dataset.fav===n)b.textContent=i>=0?"\u2606":"\u2605"});return}
+if(e.target.closest("[data-hist]")){S.histOpen=!S.histOpen;render()}});
 })();})();
 init();
 </script>
