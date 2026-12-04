@@ -473,6 +473,17 @@ ob.observe(v,{childList:true,subtree:true});
 document.addEventListener("click",e=>{const f=e.target.closest("[data-fav]");
 if(f){const n=f.dataset.fav,a=get(),i=a.indexOf(n);if(i>=0)a.splice(i,1);else a.push(n);put(a);document.querySelectorAll("[data-fav]").forEach(b=>{if(b.dataset.fav===n)b.textContent=i>=0?"\u2606":"\u2605"});return}
 if(e.target.closest("[data-hist]")){S.histOpen=!S.histOpen;render()}});
+})();
+/* FootIQ step E: Model / Market switch on the log-loss chart */
+(function(){
+function apply(){const v=document.getElementById("v"),s=v.querySelector('svg[role="img"]');if(!s)return;const card=s.parentNode,m=S.lv||"both",pl=[...s.querySelectorAll("polyline")],mk=pl.find(x=>x.getAttribute("stroke")==="var(--am)"),md=pl.find(x=>x.getAttribute("stroke")==="var(--ac)");
+if(mk)mk.style.display=m==="model"?"none":"";if(md)md.style.display=m==="market"?"none":"";
+if(!card.querySelector("[data-lv]")){const b=(id,l)=>'<button data-lv="'+id+'">'+l+"</button>";card.insertAdjacentHTML("afterbegin",'<div class="chips" style="margin:0 0 8px">'+b("both","Both")+b("model","Model")+b("market","Market")+"</div>")}
+card.querySelectorAll("[data-lv]").forEach(x=>x.classList.toggle("on",x.dataset.lv===m));
+card.querySelectorAll("span").forEach(x=>{const t=x.textContent.trim();if(/Model$/.test(t))x.style.opacity=m==="market"?".3":"1";if(/Market$/.test(t))x.style.opacity=m==="model"?".3":"1"})}
+const R9=render;
+render=function(){R9();try{if(S.tab==="model")apply()}catch(e){}};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-lv]");if(b){S.lv=b.dataset.lv;try{apply()}catch(x){}}});
 })();})();
 init();
 </script>
