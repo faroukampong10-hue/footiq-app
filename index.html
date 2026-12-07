@@ -528,7 +528,7 @@ const v=document.getElementById("v");let bz=false;
 const ob=new MutationObserver(()=>{if(bz)return;bz=true;ob.disconnect();try{if(S.tab==="match")minute()}catch(e){}ob.observe(v,{childList:true,subtree:true});bz=false});
 ob.observe(v,{childList:true,subtree:true});
 setInterval(()=>{if(S.tab==="match"&&document.visibilityState==="visible"&&Date.now()-xt>=30000)load()},5000);
-})();";
+})();
 })();  
 init();
 </script>
