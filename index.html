@@ -484,6 +484,50 @@ card.querySelectorAll("span").forEach(x=>{const t=x.textContent.trim();if(/Model
 const R9=render;
 render=function(){R9();try{if(S.tab==="model")apply()}catch(e){}};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-lv]");if(b){S.lv=b.dataset.lv;try{apply()}catch(x){}}});
+})();
+/* FootIQ step F: 5-tab bottom bar, Lineups tab, live minute, goal/card events and missing players on the match page */
+(function(){
+const ti=TABS.findIndex(t=>t[0]==="matches");if(ti>=0)TABS.splice(ti,1);
+const rest=p=>fetch(SB.url+"/rest/v1/"+p,{headers:{apikey:SB.key}}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+const key=m=>[m.comp,m.home,m.away,m.utc].join("|");
+let X=null,xt=0,busy=false,xo=null,ld=null;
+async function load(){const m=S.mt;if(!m||busy)return;busy=true;xt=Date.now();ld=m;const k=key(m);
+try{const t=Date.parse(m.utc),lo=new Date(t-216e5).toISOString(),hi=new Date(t+216e5).toISOString();
+const L=await rest("match_live?select=fixture_id,status,elapsed,extra,hg,ag&comp=eq."+m.comp+"&home=eq."+encodeURIComponent(m.home)+"&away=eq."+encodeURIComponent(m.away)+"&kickoff=gte."+encodeURIComponent(lo)+"&kickoff=lt."+encodeURIComponent(hi)+"&limit=1");
+const live=L[0];let lu=[],ev=[],inj=[];
+if(live){const id=live.fixture_id;[lu,ev,inj]=await Promise.all([rest("match_lineups?select=*&fixture_id=eq."+id),rest("af_events?select=*&fixture_id=eq."+id+"&order=seq"),rest("match_injuries?select=*&fixture_id=eq."+id)])}
+if(S.mt&&key(S.mt)===k){X={k:k,live:live||null,lu:lu[0]||null,ev:ev,inj:inj};paint()}}catch(e){}
+busy=false;if(S.mt&&S.mt!==ld&&S.tab==="match"){xt=0;load()}}
+const ok=()=>X&&S.mt&&X.k===key(S.mt);
+function pl(a){return(a||[]).map(p=>'<div class="kv" style="padding:5px 0;font-size:13px;gap:6px"><span class="s" style="width:22px">'+esc2(p.n||"")+'</span><span style="flex:1">'+esc2(q(p.name))+'</span><span class="s">'+esc2(p.pos||"")+"</span></div>").join("")}
+function luHTML(){const l=X.lu,m=S.mt;if(!l)return'<div class="note">Lineups usually appear about an hour before kick-off.</div>';
+const col=(n,f,c,xi,sb)=>'<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px">'+esc2(q(n))+'</div><div class="s">'+esc2(f||"")+(c?" \u00b7 "+esc2(c):"")+"</div>"+pl(xi)+'<div class="s" style="margin-top:8px">Substitutes</div>'+pl(sb)+"</div>";
+return card('<div style="display:flex;gap:14px">'+col(l.home,l.home_formation,l.home_coach,l.home_xi,l.home_subs)+col(l.away,l.away_formation,l.away_coach,l.away_xi,l.away_subs)+"</div>")}
+function exHTML(){const m=S.mt;let h="";const ev=(X.ev||[]).filter(e=>e.type==="Goal"||e.type==="Card");
+if(ev.length)h+=hd("Match events")+card(ev.map(e=>{const t=e.type==="Goal"?"\u26bd":'<span style="display:inline-block;width:10px;height:14px;border-radius:2px;background:'+(/Red/.test(e.detail||"")?"#e74c3c":"#e6c200")+'"></span>',mn=e.minute!=null?e.minute+(e.extra?"+"+e.extra:"")+"'":"";
+return'<div class="kv" style="align-items:center;gap:8px;font-size:13px;'+(e.side==="away"?"flex-direction:row-reverse;text-align:right":"")+'"><span class="s" style="width:42px">'+mn+"</span><span>"+t+'</span><span style="flex:1">'+esc2(q(e.player||""))+(e.type==="Goal"&&e.assist?' <span class="s">('+esc2(q(e.assist))+")</span>":"")+(e.detail==="Own Goal"?' <span class="s">own goal</span>':"")+"</span></div>"}).join(""));
+const inj=X.inj||[],st=X.live?X.live.status:"NS";
+if(inj.length&&(st==="NS"||st==="TBD")){const sd=s=>inj.filter(i=>i.side===s).slice(0,8).map(i=>'<div style="font-size:13px;margin-top:4px">'+esc2(q(i.player))+' <span class="s">'+esc2(i.reason||i.type||"")+"</span></div>").join("")||'<div class="s" style="margin-top:4px">None listed</div>';
+h+=hd("Missing players")+card('<div style="display:flex;gap:12px"><div style="flex:1"><div style="font-weight:700;font-size:13px">'+esc2(q(m.home))+"</div>"+sd("home")+'</div><div style="flex:1"><div style="font-weight:700;font-size:13px">'+esc2(q(m.away))+"</div>"+sd("away")+'</div></div><div class="s" style="margin-top:8px">From the API-Football injuries list. The model does not use this yet.</div>')}
+return h}
+function minute(){if(!ok()||!X.live)return;const h=document.getElementById("mh");if(!h)return;const l=X.live,s=l.status,mn=l.elapsed!=null?l.elapsed+(l.extra?"+"+l.extra:"")+"'":"";
+const lab={"1H":"LIVE \u00b7 "+mn,"2H":"LIVE \u00b7 "+mn,"ET":"LIVE \u00b7 "+mn,"P":"Penalties","HT":"Half time","BT":"Break","FT":"Full time","AET":"Full time","PEN":"Full time"}[s];if(!lab)return;
+const el=[...h.querySelectorAll(".s")].find(x=>/^(LIVE|HT|Full time|[A-Z][a-z]{2} )/.test(x.textContent.trim())),sc=h.querySelector('div[style*="font:800 24px"]');
+if(el&&el.textContent!==lab)el.textContent=lab;if(sc&&l.hg!=null&&l.ag!=null){const t=l.hg+" \u2013 "+l.ag;if(sc.textContent!==t)sc.textContent=t}}
+function tabs(){const m=S.mt;let c=document.querySelector("#v .chips");const a=m.tab||"ov";
+if(!c){document.getElementById("mh").insertAdjacentHTML("afterend",'<div class="chips"><button data-mtab="ov">Overview</button></div>');c=document.querySelector("#v .chips")}
+if(!c.querySelector('[data-mtab="lu"]')){const b=document.createElement("button");b.dataset.mtab="lu";b.textContent="Lineups";const tb=c.querySelector('[data-mtab="tb"]');if(tb)c.insertBefore(b,tb);else c.appendChild(b)}
+const on=a==="lu"?"lu":a==="tb"?"tb":a==="wi"&&c.querySelector('[data-mtab="wi"]')?"wi":"ov";c.querySelectorAll("[data-mtab]").forEach(x=>x.classList.toggle("on",x.dataset.mtab===on))}
+function paint(){if(S.tab!=="match")return;const m=S.mt,mb=document.getElementById("mb");if(!mb)return;
+if(m.tab==="lu"){mb.innerHTML=ok()?luHTML():'<div class="s" style="margin-top:12px">Loading lineups\u2026</div>';return}
+if(ok()){minute();if(!m.tab||m.tab==="ov"){const o=document.getElementById("mx");if(o)o.remove();mb.insertAdjacentHTML("beforeend",'<div id="mx">'+exHTML()+"</div>")}}}
+const R10=render;
+render=function(){R10();try{if(S.tab==="home")document.querySelectorAll('#v [data-t="matches"]').forEach(x=>{x.dataset.t="scores"});
+if(S.tab==="match"){if(S.mt!==xo){xo=S.mt;xt=0}tabs();paint();if(Date.now()-xt>=30000)load()}}catch(e){}};
+const v=document.getElementById("v");let bz=false;
+const ob=new MutationObserver(()=>{if(bz)return;bz=true;ob.disconnect();try{if(S.tab==="match")minute()}catch(e){}ob.observe(v,{childList:true,subtree:true});bz=false});
+ob.observe(v,{childList:true,subtree:true});
+setInterval(()=>{if(S.tab==="match"&&document.visibilityState==="visible"&&Date.now()-xt>=30000)load()},5000);
 })();})();
 init();
 </script>
