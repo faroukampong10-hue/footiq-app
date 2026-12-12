@@ -533,6 +533,57 @@ setInterval(()=>{if(S.tab==="match"&&document.visibilityState==="visible"&&Date.
 (function(){
 const R=render;
 render=function(){R();try{if(S.tab==="match"){const f=[...document.getElementById("v").querySelectorAll(".s")].find(x=>x.textContent.indexOf("Scores can run about 5 minutes behind")===0);if(f)f.textContent="Live score, minute and events refresh about every minute during matches."}}catch(e){}};
+})();
+/* FootIQ step G: Model vs market over time (dates, Y-axis, line/candles, crosshair, full screen) */
+(function(){
+const MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],IX={H:0,D:1,A:2};
+function series(){const R=D.mr,n=R.length;let a=0,b=0;const km=[],kk=[];
+for(let i=0;i<n;i++){const o=IX[R[i][6]];a+=-Math.log(R[i][o]/100);b+=-Math.log(R[i][3+o]/100);km.push(a/(i+1));kk.push(b/(i+1))}
+return{n:n,km:km,kk:kk,dt:D.res.map(r=>r[0])}}
+function groups(dt,s){const g=[];let st=s;for(let i=s+1;i<=dt.length;i++){if(i===dt.length||(Date.parse(dt[i])-Date.parse(dt[st]))/864e5>=5){g.push([st,i-1]);st=i}}return g}
+function draw(d,w,h,cm,lv){const s=d.n>12?10:0,L=8,RR=46,T=8,B=22,pw=w-L-RR,ph=h-T-B,span=Math.max(1,d.n-1-s),vals=[];
+for(let i=s;i<d.n;i++){if(lv!=="market")vals.push(d.km[i]);if(lv!=="model")vals.push(d.kk[i])}
+let mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);const pad=(mx-mn)*0.08||0.01;mn-=pad;mx+=pad;
+const X=i=>L+(i-s)/span*pw,Y=v=>T+(1-(v-mn)/(mx-mn))*ph;let o="";
+for(let k=0;k<4;k++){const v=mn+(mx-mn)*k/3,y=Y(v);o+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)" stroke-width="1"/><text class="yl" x="'+(L+pw+5)+'" y="'+(y+3).toFixed(1)+'" font-size="10" fill="var(--mu)">'+v.toFixed(3)+"</text>"}
+let pm="",last=-99;for(let i=s;i<d.n;i++){const m=d.dt[i].slice(0,7);if(m!==pm){pm=m;const x=X(i);if(x-last>34){o+='<text class="xl" x="'+x.toFixed(1)+'" y="'+(h-6)+'" font-size="10" fill="var(--mu)">'+MO[+m.slice(5,7)-1]+"</text>";last=x}}}
+const pts=ser=>{let p="";for(let i=s;i<d.n;i++)p+=X(i).toFixed(1)+","+Y(ser[i]).toFixed(1)+" ";return p};
+if(cm==="candle"){const ser=lv==="market"?d.kk:d.km,cw=pw/span;groups(d.dt,s).forEach(g=>{const a=g[0],b=g[1],op=a>0?ser[a-1]:ser[a],cl=ser[b];let hi=Math.max(op,cl),lo=Math.min(op,cl);for(let i=a;i<=b;i++){hi=Math.max(hi,ser[i]);lo=Math.min(lo,ser[i])}
+const xc=(X(a)+X(b))/2,bw=Math.max(3,Math.min(18,(b-a+1)*cw*0.6)),col=cl<op-1e-9?"var(--ac)":cl>op+1e-9?"var(--bad)":"var(--gr)";
+o+='<line class="wk" x1="'+xc.toFixed(1)+'" x2="'+xc.toFixed(1)+'" y1="'+Y(hi).toFixed(1)+'" y2="'+Y(lo).toFixed(1)+'" stroke="'+col+'" stroke-width="1.5"/><rect class="cd" x="'+(xc-bw/2).toFixed(1)+'" y="'+Math.min(Y(op),Y(cl)).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1.5,Math.abs(Y(op)-Y(cl))).toFixed(1)+'" fill="'+col+'"/>'});
+if(lv==="both")o+='<polyline points="'+pts(d.kk)+'" fill="none" stroke="var(--am)" stroke-width="2"/>'}
+else{if(lv!=="model")o+='<polyline points="'+pts(d.kk)+'" fill="none" stroke="var(--am)" stroke-width="2"/>';if(lv!=="market")o+='<polyline points="'+pts(d.km)+'" fill="none" stroke="var(--ac)" stroke-width="2"/>'}
+o+='<line id="xh" y1="'+T+'" y2="'+(T+ph)+'" stroke="var(--mu)" stroke-dasharray="3 3" style="display:none"/><circle id="d1" r="3.5" fill="var(--ac)" style="display:none"/><circle id="d2" r="3.5" fill="var(--am)" style="display:none"/>';
+return{html:'<svg viewBox="0 0 '+w+" "+h+'" width="100%" role="img" aria-label="Model versus market over time" style="display:block;touch-action:pan-y;cursor:pointer">'+o+"</svg>",geo:{s:s,L:L,pw:pw,span:span,w:w,X:X,Y:Y,d:d}}}
+function ctrl(){const cm=S.cm||"line",lv=S.lv||"both",b=(a,v,l,on)=>'<button '+a+'="'+v+'" class="'+(on?"on":"")+'">'+l+"</button>";
+return'<div class="chips" style="margin:0 0 8px">'+b("data-cm","line","Line",cm==="line")+b("data-cm","candle","Candles",cm==="candle")+b("data-lv","both","Both",lv==="both")+b("data-lv","model","Model",lv==="model")+b("data-lv","market","Market",lv==="market")+"</div>"}
+function legend(){const lv=S.lv||"both";return'<div class="s" style="display:flex;gap:14px;margin-top:4px;flex-wrap:wrap"><span style="color:var(--ac);opacity:'+(lv==="market"?".3":"1")+'">\u25cf Model</span><span style="color:var(--am);opacity:'+(lv==="model"?".3":"1")+'">\u25cf Market</span><span>Season performance \u00b7 lower line = better accuracy</span></div>'+((S.cm||"line")==="candle"?'<div class="s" style="margin-top:2px">Green candle: accuracy improved that round. Red: it got worse.</div>':"")}
+function wire(host,g,full){const svg=host.querySelector("svg"),tip=host.querySelector(".ctip");if(!svg)return;let down=null,moved=false;
+const show=e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*g.w;let i=Math.round((x-g.L)/g.pw*g.span)+g.s;i=Math.max(g.s,Math.min(g.d.n-1,i));
+const px=g.X(i).toFixed(1),xh=svg.querySelector("#xh");xh.setAttribute("x1",px);xh.setAttribute("x2",px);xh.style.display="";
+const d1=svg.querySelector("#d1"),d2=svg.querySelector("#d2");d1.setAttribute("cx",px);d1.setAttribute("cy",g.Y(g.d.km[i]).toFixed(1));d2.setAttribute("cx",px);d2.setAttribute("cy",g.Y(g.d.kk[i]).toFixed(1));
+d1.style.display=(S.lv||"both")==="market"?"none":"";d2.style.display=(S.lv||"both")==="model"?"none":"";
+if(tip)tip.textContent=new Date(g.d.dt[i]+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+" \u00b7 Match "+(i+1)+" \u00b7 Model "+g.d.km[i].toFixed(3)+" \u00b7 Market "+g.d.kk[i].toFixed(3)};
+svg.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY,t:Date.now()};moved=false;show(e);try{svg.setPointerCapture(e.pointerId)}catch(x){}});
+svg.addEventListener("pointermove",e=>{if(down){if(Math.abs(e.clientX-down.x)>6||Math.abs(e.clientY-down.y)>6)moved=true;show(e)}else if(e.pointerType==="mouse")show(e)});
+svg.addEventListener("pointerup",()=>{if(down&&!moved&&!full&&Date.now()-down.t<400)openFull();down=null});
+svg.addEventListener("pointercancel",()=>{down=null})}
+function paintInline(){const card=document.getElementById("mchart");if(!card)return;const w=Math.max(240,card.clientWidth-24),d=series(),c=draw(d,w,210,S.cm||"line",S.lv||"both");
+card.innerHTML=ctrl()+c.html+'<div class="ctip s" style="min-height:18px;margin-top:4px">Touch and drag to inspect \u00b7 tap to open full screen</div>'+legend();wire(card,c.geo,false)}
+function paintFull(){const o=document.getElementById("fs");if(!o)return;const w=innerWidth-24,h=Math.max(180,innerHeight-230),d=series(),c=draw(d,w,h,S.cm||"line",S.lv||"both");
+o.innerHTML='<div style="display:flex;align-items:center;min-height:48px;gap:12px"><button data-fsc="1" style="background:none;border:0;color:var(--ac);font:700 15px system-ui;min-height:44px">\u2039 Close</button><b>Model vs market over time</b></div>'+ctrl()+'<div style="flex:1">'+c.html+'</div><div class="ctip s" style="min-height:18px;margin-top:4px">Touch and drag to inspect</div>'+legend();wire(o,c.geo,true)}
+function openFull(){if(document.getElementById("fs"))return;const o=document.createElement("div");o.id="fs";o.style.cssText="position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;padding:12px;overflow:auto";document.body.appendChild(o);try{history.pushState({fs:1},"")}catch(e){}paintFull()}
+function redraw(){paintInline();paintFull()}
+function chartUp(){const v=document.getElementById("v"),s=v.querySelector('svg[role="img"]');if(!s||!D.mr||D.mr.length<3)return;const card=s.parentNode,h=card.previousElementSibling;
+if(h&&h.classList.contains("h")&&h.firstChild)h.firstChild.nodeValue="Model vs market over time";card.id="mchart";paintInline()}
+const R12=render;
+render=function(){R12();try{if(S.tab==="model")chartUp()}catch(e){}};
+document.addEventListener("click",e=>{const c=e.target.closest("[data-cm]"),l=e.target.closest("[data-lv]"),x=e.target.closest("[data-fsc]");
+if(c){S.cm=c.dataset.cm;redraw();return}
+if(l){S.lv=l.dataset.lv;redraw();return}
+if(x){history.back()}});
+addEventListener("popstate",()=>{const o=document.getElementById("fs");if(o)o.remove()});
+addEventListener("resize",()=>{if(document.getElementById("fs"))paintFull()});
 })();})();  
 init();
 </script>
