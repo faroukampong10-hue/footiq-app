@@ -584,6 +584,53 @@ if(l){S.lv=l.dataset.lv;redraw();return}
 if(x){history.back()}});
 addEventListener("popstate",()=>{const o=document.getElementById("fs");if(o)o.remove()});
 addEventListener("resize",()=>{if(document.getElementById("fs"))paintFull()});
+})();
+/* FootIQ step H: pitch lineups (formation, cards, goals, substitutions, bench, coach) and a Statistics tab */
+(function(){
+const rest=p=>fetch(SB.url+"/rest/v1/"+p,{headers:{apikey:SB.key}}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+const key=m=>[m.comp,m.home,m.away,m.utc].join("|");
+let X=null,xt=0,busy=false,xo=null,ld=null;
+async function load(){const m=S.mt;if(!m||busy)return;busy=true;xt=Date.now();ld=m;const k=key(m);
+try{const t=Date.parse(m.utc),lo=new Date(t-216e5).toISOString(),hi=new Date(t+216e5).toISOString();
+const L=await rest("match_live?select=fixture_id,status&comp=eq."+m.comp+"&home=eq."+encodeURIComponent(m.home)+"&away=eq."+encodeURIComponent(m.away)+"&kickoff=gte."+encodeURIComponent(lo)+"&kickoff=lt."+encodeURIComponent(hi)+"&limit=1");
+const live=L[0];let lu=[],ev=[],st=[];
+if(live){const id=live.fixture_id;[lu,ev,st]=await Promise.all([rest("match_lineups?select=*&fixture_id=eq."+id),rest("af_events?select=*&fixture_id=eq."+id+"&order=seq"),rest("af_stats?select=*&fixture_id=eq."+id)])}
+if(S.mt&&key(S.mt)===k){X={k:k,live:live||null,lu:lu[0]||null,ev:ev,st:st};view()}}catch(e){}
+busy=false;if(S.mt&&S.mt!==ld&&S.tab==="match"){xt=0;load()}}
+const ok=()=>X&&S.mt&&X.k===key(S.mt);
+const nn=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g," ").trim().split(/\s+/).filter(Boolean);
+function same(a,b){const x=nn(a),y=nn(b);if(!x.length||!y.length)return false;if(y.indexOf(x[x.length-1])<0)return false;if(x.length===1)return true;const f=x[0];return y.some(t=>t===f||(f.length===1&&t[0]===f))}
+function marks(lu,ev){const all=[];["home","away"].forEach(sd=>{(lu[sd+"_xi"]||[]).concat(lu[sd+"_subs"]||[]).forEach(p=>all.push(p))});const m=new Map();
+const add=(name,k)=>{const h=all.find(p=>same(p.name,name));if(h){const o=m.get(h)||{g:0,og:0,y:0,r:0,off:0,on:0};o[k]++;m.set(h,o)}};
+ev.forEach(e=>{if(e.type==="Goal")add(e.player,e.detail==="Own Goal"?"og":"g");else if(e.type==="Card")add(e.player,/Red|Second/.test(e.detail||"")?"r":"y");else if(e.type==="subst"){add(e.player,"off");add(e.assist,"on")}});return m}
+const B=(c,t)=>'<span style="display:inline-flex;align-items:center;justify-content:center;min-width:14px;height:14px;border-radius:7px;background:'+c+';color:#fff;font-size:9px;line-height:14px">'+t+"</span>";
+function badges(o){if(!o)return"";let h="";for(let i=0;i<o.g;i++)h+=B("#fff","\u26bd");for(let i=0;i<o.og;i++)h+=B("#e74c3c","\u26bd");if(o.y)h+='<span style="display:inline-block;width:9px;height:13px;border-radius:2px;background:#e6c200"></span>';if(o.r)h+='<span style="display:inline-block;width:9px;height:13px;border-radius:2px;background:#e74c3c"></span>';if(o.off)h+=B("#fff",'<span style="color:#27ae60">\u21bb</span>');return h}
+function cell(p,c,x,y,mk){return'<div style="position:absolute;left:'+x.toFixed(1)+"%;top:"+y.toFixed(1)+'%;transform:translate(-50%,-50%);width:70px;text-align:center"><div style="position:relative;width:34px;height:31px;margin:0 auto"><svg viewBox="0 0 40 36" width="34" height="31"><path d="M12 2l-10 6 4 8 5-3v21h18V13l5 3 4-8-10-6c-1 3-4 4-8 4s-7-1-8-4z" fill="'+c+'"/></svg><span style="position:absolute;left:0;right:0;top:8px;font:700 11px system-ui;color:#fff">'+esc2(p.n||"")+'</span></div><div style="display:flex;gap:2px;justify-content:center;min-height:14px">'+badges(mk)+'</div><div style="font-size:10px;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc2(q(p.name))+"</div></div>"}
+function half(xi,top,c,mk){const rows={};(xi||[]).forEach(p=>{const g=String(p.grid||"1:1").split(":"),r=+g[0]||1,cc=+g[1]||1;(rows[r]=rows[r]||[]).push([cc,p])});const ks=Object.keys(rows).map(Number).sort((a,b)=>a-b),R=ks.length;let h="";
+ks.forEach((r,i)=>{const arr=rows[r].sort((a,b)=>top?b[0]-a[0]:a[0]-b[0]),y=R>1?(top?6+i/(R-1)*38:94-i/(R-1)*38):(top?6:94);arr.forEach((a,j)=>{h+=cell(a[1],c,(j+1)/(arr.length+1)*100,y,mk.get(a[1]))})});return h}
+function plist(a,mk){return(a||[]).map(p=>'<div class="kv" style="padding:5px 0;font-size:13px;gap:6px;align-items:center"><span class="s" style="width:22px">'+esc2(p.n||"")+'</span><span style="flex:1">'+esc2(q(p.name))+'</span><span style="display:flex;gap:2px">'+badges(mk.get(p))+"</span></div>").join("")}
+function luHTML(){const l=X.lu,m=S.mt;if(!l)return'<div class="note">Lineups usually appear about an hour before kick-off.</div>';const mk=marks(l,X.ev||[]);
+const sub=sd=>(X.ev||[]).filter(e=>e.type==="subst"&&e.side===sd).map(e=>'<div class="kv" style="padding:6px 0;font-size:13px;gap:8px;align-items:center'+(sd==="away"?";flex-direction:row-reverse;text-align:right":"")+'"><span style="color:#27ae60">\u21bb</span><span style="flex:1"><b>'+esc2(q(e.assist||""))+'</b><br><span class="s">'+esc2(q(e.player||""))+" ("+(e.minute!=null?e.minute+(e.extra?"+"+e.extra:"")+"'":"")+")</span></span></div>").join("")||'<div class="s">None</div>';
+const hasSub=(X.ev||[]).some(e=>e.type==="subst");
+return'<div style="position:relative;width:100%;aspect-ratio:0.64;background:linear-gradient(#1f9d55,#188a49);border-radius:12px;overflow:hidden;margin-top:10px"><div style="position:absolute;left:0;right:0;top:50%;border-top:2px solid rgba(255,255,255,.35)"></div><div style="position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border:2px solid rgba(255,255,255,.35);border-radius:50%"></div><div style="position:absolute;left:25%;right:25%;top:0;height:14%;border:2px solid rgba(255,255,255,.35);border-top:0"></div><div style="position:absolute;left:25%;right:25%;bottom:0;height:14%;border:2px solid rgba(255,255,255,.35);border-bottom:0"></div>'
++'<div style="position:absolute;left:8px;top:6px;color:#fff;font:700 11px system-ui;text-shadow:0 1px 2px #000">'+esc2(q(l.home))+" "+esc2(l.home_formation||"")+'</div><div style="position:absolute;left:8px;bottom:6px;color:#fff;font:700 11px system-ui;text-shadow:0 1px 2px #000">'+esc2(q(l.away))+" "+esc2(l.away_formation||"")+"</div>"+half(l.home_xi,true,"#e74c3c",mk)+half(l.away_xi,false,"#3b82f6",mk)+"</div>"
++(hasSub?hd("Substitutions")+card('<div style="display:flex;gap:14px"><div style="flex:1">'+sub("home")+'</div><div style="flex:1">'+sub("away")+"</div></div>"):"")
++hd("Bench")+card('<div style="display:flex;gap:14px"><div style="flex:1">'+plist(l.home_subs,mk)+'</div><div style="flex:1">'+plist(l.away_subs,mk)+"</div></div>")
++hd("Head coach")+card('<div style="display:flex;justify-content:space-between;font-size:13px"><span>'+esc2(q(l.home_coach||"\u2013"))+"</span><span>"+esc2(q(l.away_coach||"\u2013"))+"</span></div>")}
+const ROWS=[["Ball Possession","Ball possession",0],["Shots on Goal","Shots on target",0],["Total Shots","Total shots",0],["Corner Kicks","Corner kicks",0],["Blocked Shots","Blocked shots",0],["Fouls","Fouls",1],["Offsides","Offsides",0],["Total passes","Total passes",0],["Passes %","Accurate passes",0],["Yellow Cards","Yellow cards",1],["Red Cards","Red cards",1],["Goalkeeper Saves","Saves",0],["expected_goals","Expected goals (xG)",0]];
+function stHTML(){const a=(X.st||[]).find(r=>r.side==="home"),b=(X.st||[]).find(r=>r.side==="away");if(!a||!b)return'<div class="note">Statistics appear once the match starts.</div>';const num=v=>parseFloat(String(v==null?0:v).replace("%",""))||0;let h="";
+ROWS.forEach(r=>{const x=a.stats[r[0]],y=b.stats[r[0]];if(x==null&&y==null)return;const p=num(x),q2=num(y),mx=Math.max(p,q2)||1,pb=r[2]?p<=q2:p>=q2,qb=r[2]?q2<=p:q2>=p;
+h+='<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:13px"><b>'+esc2(x==null?"0":x)+'</b><span class="s">'+r[1]+"</span><b>"+esc2(y==null?"0":y)+'</b></div><div style="display:flex;gap:6px;height:6px;margin-top:4px"><div style="flex:1;display:flex;justify-content:flex-end;background:var(--line);border-radius:3px"><i style="width:'+(p/mx*100).toFixed(0)+"%;background:"+(pb?"var(--ac)":"var(--gr)")+';border-radius:3px"></i></div><div style="flex:1;background:var(--line);border-radius:3px"><i style="display:block;height:6px;width:'+(q2/mx*100).toFixed(0)+"%;background:"+(qb?"var(--ac)":"var(--gr)")+';border-radius:3px"></i></div></div></div>'});
+return card('<div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px"><span>'+esc2(q(S.mt.home))+"</span><span>"+esc2(q(S.mt.away))+"</span></div>"+h)}
+function tabs(){const c=document.querySelector("#v .chips");if(!c)return;if(!c.querySelector('[data-mtab="su"]')){const b=document.createElement("button");b.dataset.mtab="su";b.textContent="Statistics";const lu=c.querySelector('[data-mtab="lu"]'),tb=c.querySelector('[data-mtab="tb"]');if(lu&&lu.nextSibling)c.insertBefore(b,lu.nextSibling);else if(tb)c.insertBefore(b,tb);else c.appendChild(b)}
+const a=S.mt.tab||"ov";c.querySelectorAll("[data-mtab]").forEach(x=>{if(a==="su")x.classList.toggle("on",x.dataset.mtab==="su");else if(x.dataset.mtab==="su")x.classList.remove("on")})}
+function view(){if(S.tab!=="match")return;const m=S.mt,mb=document.getElementById("mb");if(!mb)return;let hx=document.getElementById("hx");
+if(m.tab==="lu"||m.tab==="su"){mb.style.display="none";if(!hx){hx=document.createElement("div");hx.id="hx";mb.parentNode.insertBefore(hx,mb.nextSibling)}
+hx.innerHTML=ok()?(m.tab==="lu"?luHTML():stHTML()):'<div class="s" style="margin-top:12px">Loading\u2026</div>'}
+else{mb.style.display="";if(hx)hx.remove()}}
+const R13=render;
+render=function(){R13();try{if(S.tab==="match"){if(S.mt!==xo){xo=S.mt;xt=0}tabs();view();if(Date.now()-xt>=30000)load()}}catch(e){}};
+setInterval(()=>{if(S.tab==="match"&&document.visibilityState==="visible"&&(S.mt.tab==="lu"||S.mt.tab==="su")&&Date.now()-xt>=30000)load()},5000);
 })();})();  
 init();
 </script>
