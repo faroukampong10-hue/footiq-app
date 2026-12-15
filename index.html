@@ -30,6 +30,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 3px;t
 .note{border-left:3px solid #2d5a43;padding:6px 10px;color:var(--mu);font-size:12px;margin-top:10px}
 nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:536px;margin:0 auto;height:58px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:flex}
 nav button{flex:1;background:none;border:0;color:var(--mu);font:600 10px system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px}nav button.on{color:var(--ac)}
+#mchart,#fs,#mchart svg,#fs svg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#mchart svg text,#fs svg text{pointer-events:none}
 </style>
 </head>
 <body>
@@ -98,17 +99,30 @@ function teamPage(){const x=T[S.team],ts=D.ts[S.team],si=D.sim[S.team],g=x.P||1;
  +hd("Home and away")+card('<table><thead><tr><th class="t"></th><th>W</th><th>D</th><th>L</th><th>GF\u2013GA</th></tr></thead><tbody><tr><td class="t">Home</td><td>'+hm[0]+"</td><td>"+hm[1]+"</td><td>"+hm[2]+"</td><td>"+hm[3]+"\u2013"+hm[4]+'</td></tr><tr><td class="t">Away</td><td>'+aw[0]+"</td><td>"+aw[1]+"</td><td>"+aw[2]+"</td><td>"+aw[3]+"\u2013"+aw[4]+"</td></tr></tbody></table>")
  +hd("Season simulation")+card('<div style="display:flex;justify-content:space-around;text-align:center"><div><b style="font-size:17px">'+si[0]+'%</b><div class="s">Title</div></div><div><b style="font-size:17px">'+si[1]+'%</b><div class="s">Top 4</div></div><div><b style="font-size:17px">'+si[2]+'%</b><div class="s">Relegation</div></div></div><div class="s" style="text-align:center;margin-top:8px">Projected '+si[3]+" points</div>")
  +hd("Results")+card(ms.map(r=>{const hm=r[1]===S.team,o=hm?r[3]:r[4],p=hm?r[4]:r[3],c=o>p?"W":o===p?"D":"L";return '<div class="kv" style="align-items:center"><span class="s" style="width:70px">'+r[0].slice(5)+'</span><span style="flex:1">'+(hm?"v ":"at ")+(hm?r[2]:r[1])+'</span><b>'+r[3]+"\u2013"+r[4]+'</b><span class="dot '+c+'" style="margin-left:8px">'+c+"</span></div>"}).join(""))}
-function modelPage(){const R=D.mr,n=R.length,ix={H:0,D:1,A:2};
- let a=[0,0],ll=[0,0],br=[0,0],cl=[[],[]],bins={};
- R.forEach((r,i)=>{[0,1].forEach(k=>{const p=[r[3*k]/100,r[3*k+1]/100,r[3*k+2]/100],o=ix[r[6]];
-  if(p.indexOf(Math.max(...p))===o)a[k]++;ll[k]+=-Math.log(p[o]);br[k]+=p.reduce((s,v,j)=>s+Math.pow(v-(j===o?1:0),2),0);cl[k].push(ll[k]/(i+1));
+function MF(){const R=D.res,n=R.length;let k=S.mrg||"all",lo=0,hi=n-1;
+if(n&&(k==="30"||k==="14")){const cut=Date.parse(R[n-1][0])-(+k-1)*864e5;lo=n-1;while(lo>0&&Date.parse(R[lo-1][0])>=cut)lo--}
+else if(n&&/^\d{4}-\d\d$/.test(k)){let a=-1,b=-1;for(let i=0;i<n;i++){if(R[i][0].slice(0,7)===k){if(a<0)a=i;b=i}}if(a<0)k="all";else{lo=a;hi=b}}
+else k="all";
+return{k:k,lo:lo,hi:hi,n:n?hi-lo+1:0,first:n?R[lo][0]:"",last:n?R[hi][0]:""}}
+function mDate(s,y){return new Date(s+"T12:00:00").toLocaleDateString("en-GB",y?{day:"numeric",month:"short",year:"numeric"}:{day:"numeric",month:"short"})}
+function mChips(f){const MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],seen=[];D.res.forEach(r=>{const m=r[0].slice(0,7);if(seen.indexOf(m)<0)seen.push(m)});
+ const b=(v,l)=>'<button data-mrg="'+v+'" class="'+(f.k===v?"on":"")+'" style="flex:none;white-space:nowrap;padding:7px 12px">'+l+"</button>";
+ return'<div class="chips" style="flex-wrap:nowrap;overflow-x:auto">'+b("all","All season")+b("30","Last 30d")+b("14","Last 14d")+seen.map(m=>b(m,MO[+m.slice(5,7)-1])).join("")+"</div>"
+ +(f.n?'<div class="s" style="margin-top:6px">'+mDate(f.first)+" – "+mDate(f.last,1)+" · "+f.n+" matches</div>":"")}
+function modelPage(){const f=MF(),R=D.mr.slice(f.lo,f.hi+1),n=R.length,ix={H:0,D:1,A:2},ch=mChips(f);
+ if(n<1)return hd("Model vs market",D.season)+ch+card('<div class="s">No matches in this period.</div>');
+ let a=[0,0],ll=[0,0],br=[0,0],bins={};
+ R.forEach(r=>{[0,1].forEach(k=>{const p=[r[3*k]/100,r[3*k+1]/100,r[3*k+2]/100],o=ix[r[6]];
+  if(p.indexOf(Math.max(...p))===o)a[k]++;ll[k]+=-Math.log(p[o]);br[k]+=p.reduce((s,v,j)=>s+Math.pow(v-(j===o?1:0),2),0);
   if(k===0)p.forEach((v,j)=>{const b=Math.min(Math.floor(v*10),9);const z=bins[b]||(bins[b]={n:0,s:0,h:0});z.n++;z.s+=v;if(j===o)z.h++})})});
- const mx=Math.max(...cl[0].slice(10),...cl[1].slice(10)),mn=Math.min(...cl[0].slice(10),...cl[1].slice(10)),pt=c=>c.slice(10).map((v,i)=>(i*(300/(n-11))).toFixed(1)+","+(100-(v-mn)/(mx-mn)*90-5).toFixed(1)).join(" ");
  const th=(t,m,x)=>'<tr><td class="t">'+t+"</td><td>"+m+"</td><td>"+x+"</td></tr>";
- return hd("Model vs market","2026/27")+card('<table><thead><tr><th class="t"></th><th>Model</th><th>Market</th></tr></thead><tbody>'+th("Matches",n,n)+th("Right picks",(a[0]/n*100).toFixed(1)+"%",(a[1]/n*100).toFixed(1)+"%")+th("Log loss",(ll[0]/n).toFixed(3),(ll[1]/n).toFixed(3))+th("Brier",(br[0]/n).toFixed(3),(br[1]/n).toFixed(3))+"</tbody></table><div class='s' style='margin-top:6px'>Lower log loss and Brier are better. Market means the bookmaker average, without margin.</div>")
- +hd("Log loss as the season goes")+card('<svg viewBox="0 0 300 100" width="100%" role="img" aria-label="Running log loss, model against market" style="display:block"><polyline points="'+pt(cl[1])+'" fill="none" stroke="var(--am)" stroke-width="2"/><polyline points="'+pt(cl[0])+'" fill="none" stroke="var(--ac)" stroke-width="2"/></svg><div class="s" style="display:flex;gap:14px;margin-top:4px"><span style="color:var(--ac)">\u25cf Model</span><span style="color:var(--am)">\u25cf Market</span><span>from match 11, lower is better</span></div>')
- +hd("Calibration (model)")+card('<div class="s" style="margin-bottom:4px">When the model said X%, how often did it happen? Faded rows have under 20 cases.</div><table><thead><tr><th>Said</th><th>Saw</th><th>N</th></tr></thead><tbody>'+Object.keys(bins).sort((p,q)=>p-q).map(b=>{const z=bins[b];return "<tr"+(z.n<20?' style="opacity:.45"':"")+"><td>"+(z.s/z.n*100).toFixed(0)+"%</td><td>"+(z.h/z.n*100).toFixed(0)+"%</td><td>"+z.n+"</td></tr>"}).join("")+"</tbody></table>")
- +hd(D.histTitle)+card('<table><thead><tr><th class="t">Log loss</th><th>Model</th><th>Market</th></tr></thead><tbody>'+D.hist.map(h=>th(h[0],h[1],h[2])).join("")+'</tbody></table><div class="s" style="margin-top:6px">'+D.histNote+'</div>')
+ const dl=ll[1]/n-ll[0]/n,lvl=Math.abs(dl)<0.0005,col=lvl?"var(--mu)":dl>0?"var(--ac)":"var(--am)",
+ bd='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><span style="padding:5px 10px;border-radius:14px;border:1.5px solid '+col+';color:'+col+';font:700 12px system-ui">'+(lvl?"Level":dl>0?"Model ahead by "+dl.toFixed(3):"Market ahead by "+(-dl).toFixed(3))+'</span><span class="s">'+(n<30?"Only "+n+" matches, too few to judge.":Math.abs(dl)<0.01?"A gap this small is not a real edge.":"Prediction error, lower is better.")+"</span></div>";
+ return hd("Model vs market",D.season)+ch
+ +card(bd+'<table><thead><tr><th class="t"></th><th>Model</th><th>Market</th></tr></thead><tbody>'+th("Matches",n,n)+th("Right picks",(a[0]/n*100).toFixed(1)+"%",(a[1]/n*100).toFixed(1)+"%")+th("Prediction error",(ll[0]/n).toFixed(3),(ll[1]/n).toFixed(3))+th("Score accuracy",(br[0]/n).toFixed(3),(br[1]/n).toFixed(3))+"</tbody></table><div class='s' style='margin-top:6px'>Lower is better for both. Prediction error is log loss and Score accuracy is the Brier score. Market means the bookmaker average, without margin.</div>")
+ +hd("Model vs market over time")+card('<svg viewBox="0 0 300 10" width="100%" role="img" aria-label="Running prediction error, model against market" style="display:block"></svg>')
+ +hd("How accurate are our % predictions?",mDate(f.first)+" – "+mDate(f.last))+card('<div class="s" style="margin-bottom:4px">Between '+mDate(f.first)+" and "+mDate(f.last)+', when the model said X%, how often did it happen? Faded rows have under 20 cases.</div><table><thead><tr><th>Model said</th><th>Happened</th><th>Matches</th></tr></thead><tbody>'+Object.keys(bins).sort((p,q)=>p-q).map(b=>{const z=bins[b];return "<tr"+(z.n<20?' style="opacity:.45"':"")+"><td>"+(z.s/z.n*100).toFixed(0)+"%</td><td>"+(z.h/z.n*100).toFixed(0)+"%</td><td>"+z.n+"</td></tr>"}).join("")+"</tbody></table>")
+ +hd(D.histTitle)+card('<table><thead><tr><th class="t">Prediction error</th><th>Model</th><th>Market</th></tr></thead><tbody>'+D.hist.map(h=>th(h[0],h[1],h[2])).join("")+'</tbody></table><div class="s" style="margin-top:6px">'+D.histNote+'</div>')
  +'<div class="note">This model has no proven edge over the bookmakers. Do not stake money on its numbers.</div>'}
 
 const pm=(lh,la)=>{const f=l=>{const p=[Math.exp(-l)];for(let i=1;i<10;i++)p.push(p[i-1]*l/i);return p},a=f(lh),b=f(la);let H=0,Dr=0,A=0,O=0,B=0;const sc=[];for(let i=0;i<10;i++)for(let j=0;j<10;j++){const x=a[i]*b[j];i>j?H+=x:i===j?Dr+=x:A+=x;if(i+j>2)O+=x;if(i>0&&j>0)B+=x;sc.push([i+"\u2013"+j,x])}
@@ -534,51 +548,76 @@ setInterval(()=>{if(S.tab==="match"&&document.visibilityState==="visible"&&Date.
 const R=render;
 render=function(){R();try{if(S.tab==="match"){const f=[...document.getElementById("v").querySelectorAll(".s")].find(x=>x.textContent.indexOf("Scores can run about 5 minutes behind")===0);if(f)f.textContent="Live score, minute and events refresh about every minute during matches."}}catch(e){}};
 })();
-/* FootIQ step G: Model vs market over time (dates, Y-axis, line/candles, crosshair, full screen) */
+/* FootIQ step G2: Model vs market over time (date filter, paired candles, pinch/scroll zoom, one-row controls) */
 (function(){
 const MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],IX={H:0,D:1,A:2};
-function series(){const R=D.mr,n=R.length;let a=0,b=0;const km=[],kk=[];
-for(let i=0;i<n;i++){const o=IX[R[i][6]];a+=-Math.log(R[i][o]/100);b+=-Math.log(R[i][3+o]/100);km.push(a/(i+1));kk.push(b/(i+1))}
-return{n:n,km:km,kk:kk,dt:D.res.map(r=>r[0])}}
-function groups(dt,s){const g=[];let st=s;for(let i=s+1;i<=dt.length;i++){if(i===dt.length||(Date.parse(dt[i])-Date.parse(dt[st]))/864e5>=5){g.push([st,i-1]);st=i}}return g}
-function draw(d,w,h,cm,lv){const s=d.n>12?10:0,L=8,RR=46,T=8,B=22,pw=w-L-RR,ph=h-T-B,span=Math.max(1,d.n-1-s),vals=[];
-for(let i=s;i<d.n;i++){if(lv!=="market")vals.push(d.km[i]);if(lv!=="model")vals.push(d.kk[i])}
+let GI=null,GF=null;
+function series(){const f=MF(),R=D.mr,km=[],kk=[];let a=0,b=0;
+for(let j=0;j<f.n;j++){const r=R[f.lo+j],o=IX[r[6]];a+=-Math.log(r[o]/100);b+=-Math.log(r[3+o]/100);km.push(a/(j+1));kk.push(b/(j+1))}
+return{n:f.n,km:km,kk:kk,dt:D.res.slice(f.lo,f.hi+1).map(r=>r[0])}}
+function s0(d){return d.n>12?10:0}
+function view(d){const zk=K+"|"+(S.mrg||"all");if(S.zk!==zk){S.zk=zk;S.zv=null}
+let a=s0(d),b=d.n-1;if(S.zv){a=Math.max(a,Math.round(S.zv[0]));b=Math.min(b,Math.round(S.zv[1]))}
+if(b-a<5){b=Math.min(d.n-1,a+5);a=Math.max(s0(d),b-5)}return[a,Math.max(a+1,b)]}
+function groups(dt,a,b){const g=[];let st=a;for(let i=a+1;i<=b+1;i++){if(i===b+1||(Date.parse(dt[i])-Date.parse(dt[st]))/864e5>=5){g.push([st,i-1]);st=i}}return g}
+function draw(d,w,h,cm,lv,full){const v=view(d),s=v[0],e=v[1],L=8,RR=46,T=8,B=22,pw=w-L-RR,ph=h-T-B,span=Math.max(1,e-s),vals=[];
+for(let i=Math.max(0,s-1);i<=e;i++){if(lv!=="market")vals.push(d.km[i]);if(lv!=="model")vals.push(d.kk[i])}
 let mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);const pad=(mx-mn)*0.08||0.01;mn-=pad;mx+=pad;
 const X=i=>L+(i-s)/span*pw,Y=v=>T+(1-(v-mn)/(mx-mn))*ph;let o="";
 for(let k=0;k<4;k++){const v=mn+(mx-mn)*k/3,y=Y(v);o+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)" stroke-width="1"/><text class="yl" x="'+(L+pw+5)+'" y="'+(y+3).toFixed(1)+'" font-size="10" fill="var(--mu)">'+v.toFixed(3)+"</text>"}
-let pm="",last=-99;for(let i=s;i<d.n;i++){const m=d.dt[i].slice(0,7);if(m!==pm){pm=m;const x=X(i);if(x-last>34){o+='<text class="xl" x="'+x.toFixed(1)+'" y="'+(h-6)+'" font-size="10" fill="var(--mu)">'+MO[+m.slice(5,7)-1]+"</text>";last=x}}}
-const pts=ser=>{let p="";for(let i=s;i<d.n;i++)p+=X(i).toFixed(1)+","+Y(ser[i]).toFixed(1)+" ";return p};
-if(cm==="candle"){const ser=lv==="market"?d.kk:d.km,cw=pw/span;groups(d.dt,s).forEach(g=>{const a=g[0],b=g[1],op=a>0?ser[a-1]:ser[a],cl=ser[b];let hi=Math.max(op,cl),lo=Math.min(op,cl);for(let i=a;i<=b;i++){hi=Math.max(hi,ser[i]);lo=Math.min(lo,ser[i])}
-const xc=(X(a)+X(b))/2,bw=Math.max(3,Math.min(18,(b-a+1)*cw*0.6)),col=cl<op-1e-9?"var(--ac)":cl>op+1e-9?"var(--bad)":"var(--gr)";
-o+='<line class="wk" x1="'+xc.toFixed(1)+'" x2="'+xc.toFixed(1)+'" y1="'+Y(hi).toFixed(1)+'" y2="'+Y(lo).toFixed(1)+'" stroke="'+col+'" stroke-width="1.5"/><rect class="cd" x="'+(xc-bw/2).toFixed(1)+'" y="'+Math.min(Y(op),Y(cl)).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1.5,Math.abs(Y(op)-Y(cl))).toFixed(1)+'" fill="'+col+'"/>'});
-if(lv==="both")o+='<polyline points="'+pts(d.kk)+'" fill="none" stroke="var(--am)" stroke-width="2"/>'}
+const days=(Date.parse(d.dt[e])-Date.parse(d.dt[s]))/864e5;let last=-99;
+if(days>75){let pm="";for(let i=s;i<=e;i++){const m=d.dt[i].slice(0,7);if(m!==pm){pm=m;const x=X(i);if(x-last>34){o+='<text class="xl" x="'+x.toFixed(1)+'" y="'+(h-6)+'" font-size="10" fill="var(--mu)">'+MO[+m.slice(5,7)-1]+"</text>";last=x}}}}
+else{let pk="";for(let i=s;i<=e;i++){const k=d.dt[i];if(k===pk)continue;pk=k;const x=X(i);if(x-last>48&&x<L+pw-30){o+='<text class="xl" x="'+x.toFixed(1)+'" y="'+(h-6)+'" font-size="10" fill="var(--mu)">'+(+k.slice(8))+" "+MO[+k.slice(5,7)-1]+"</text>";last=x}}}
+const pts=ser=>{let p="";for(let i=s;i<=e;i++)p+=X(i).toFixed(1)+","+Y(ser[i]).toFixed(1)+" ";return p};
+const cndl=(ser,a,b,xc,bw,hollow)=>{const op=a>0?ser[a-1]:ser[a],cl=ser[b];let hi=Math.max(op,cl),lo=Math.min(op,cl);for(let i=a;i<=b;i++){hi=Math.max(hi,ser[i]);lo=Math.min(lo,ser[i])}
+const up=cl<op-1e-9,dn=cl>op+1e-9,col=hollow?"var(--am)":up?"var(--ac)":dn?"var(--bad)":"var(--gr)",fill=hollow?(up?"var(--am)":"var(--card)"):col,fo=hollow&&up?' fill-opacity=".55"':"";
+return'<line class="wk" x1="'+xc.toFixed(1)+'" x2="'+xc.toFixed(1)+'" y1="'+Y(hi).toFixed(1)+'" y2="'+Y(lo).toFixed(1)+'" stroke="'+col+'" stroke-width="1.5"/><rect class="cd" x="'+(xc-bw/2).toFixed(1)+'" y="'+Math.min(Y(op),Y(cl)).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1.5,Math.abs(Y(op)-Y(cl))).toFixed(1)+'" fill="'+fill+'"'+fo+(hollow?' stroke="var(--am)" stroke-width="1.5"':"")+"/>"};
+if(cm==="candle"){const cw=pw/span;groups(d.dt,s,e).forEach(g=>{const a=g[0],b=g[1],xc=(X(a)+X(b))/2,bw=Math.max(4,Math.min(26,(b-a+1)*cw*0.7));
+if(lv==="both"){const w1=Math.max(3,bw/2-1);o+=cndl(d.km,a,b,xc-w1/2-1,w1,false)+cndl(d.kk,a,b,xc+w1/2+1,w1,true)}
+else o+=cndl(lv==="market"?d.kk:d.km,a,b,xc,Math.min(bw,18),false)})}
 else{if(lv!=="model")o+='<polyline points="'+pts(d.kk)+'" fill="none" stroke="var(--am)" stroke-width="2"/>';if(lv!=="market")o+='<polyline points="'+pts(d.km)+'" fill="none" stroke="var(--ac)" stroke-width="2"/>'}
 o+='<line id="xh" y1="'+T+'" y2="'+(T+ph)+'" stroke="var(--mu)" stroke-dasharray="3 3" style="display:none"/><circle id="d1" r="3.5" fill="var(--ac)" style="display:none"/><circle id="d2" r="3.5" fill="var(--am)" style="display:none"/>';
-return{html:'<svg viewBox="0 0 '+w+" "+h+'" width="100%" role="img" aria-label="Model versus market over time" style="display:block;touch-action:pan-y;cursor:pointer">'+o+"</svg>",geo:{s:s,L:L,pw:pw,span:span,w:w,X:X,Y:Y,d:d}}}
-function ctrl(){const cm=S.cm||"line",lv=S.lv||"both",b=(a,v,l,on)=>'<button '+a+'="'+v+'" class="'+(on?"on":"")+'">'+l+"</button>";
-return'<div class="chips" style="margin:0 0 8px">'+b("data-cm","line","Line",cm==="line")+b("data-cm","candle","Candles",cm==="candle")+b("data-lv","both","Both",lv==="both")+b("data-lv","model","Model",lv==="model")+b("data-lv","market","Market",lv==="market")+"</div>"}
-function legend(){const lv=S.lv||"both";return'<div class="s" style="display:flex;gap:14px;margin-top:4px;flex-wrap:wrap"><span style="color:var(--ac);opacity:'+(lv==="market"?".3":"1")+'">\u25cf Model</span><span style="color:var(--am);opacity:'+(lv==="model"?".3":"1")+'">\u25cf Market</span><span>Season performance \u00b7 lower line = better accuracy</span></div>'+((S.cm||"line")==="candle"?'<div class="s" style="margin-top:2px">Green candle: accuracy improved that round. Red: it got worse.</div>':"")}
-function wire(host,g,full){const svg=host.querySelector("svg"),tip=host.querySelector(".ctip");if(!svg)return;let down=null,moved=false;
-const show=e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*g.w;let i=Math.round((x-g.L)/g.pw*g.span)+g.s;i=Math.max(g.s,Math.min(g.d.n-1,i));
-const px=g.X(i).toFixed(1),xh=svg.querySelector("#xh");xh.setAttribute("x1",px);xh.setAttribute("x2",px);xh.style.display="";
-const d1=svg.querySelector("#d1"),d2=svg.querySelector("#d2");d1.setAttribute("cx",px);d1.setAttribute("cy",g.Y(g.d.km[i]).toFixed(1));d2.setAttribute("cx",px);d2.setAttribute("cy",g.Y(g.d.kk[i]).toFixed(1));
+return{html:'<svg viewBox="0 0 '+w+" "+h+'" width="100%" role="img" aria-label="Model versus market over time" style="display:block;touch-action:'+(full?"none":"pan-y")+';cursor:pointer">'+o+"</svg>",geo:{s:s,e:e,L:L,pw:pw,span:span,w:w,X:X,Y:Y,d:d,s0:s0(d)}}}
+function ctrl(){const cm=S.cm||"line",lv=S.lv||"both",b=(a,v,l,on)=>'<button '+a+'="'+v+'" class="'+(on?"on":"")+'" style="flex:none;white-space:nowrap;padding:8px 10px">'+l+"</button>";
+return'<div class="chips" style="margin:0 0 8px;flex-wrap:nowrap;gap:4px;overflow-x:auto">'+b("data-cm","line","Line",cm==="line")+b("data-cm","candle","Candles",cm==="candle")+b("data-lv","both","Both",lv==="both")+b("data-lv","model","Model",lv==="model")+b("data-lv","market","Market",lv==="market")+"</div>"}
+function zbar(){const z=!S.zv,b=(v,l,on)=>'<button data-zb="'+v+'" class="'+(on?"on":"")+'" style="flex:none;white-space:nowrap;padding:7px 12px">'+l+"</button>";
+return'<div class="chips" style="margin:8px 0 0;flex-wrap:nowrap;gap:4px"><span class="s" style="align-self:center;margin-right:4px">Zoom</span>'+b("all","All",z)+b("30","30d",false)+b("14","14d",false)+'<span class="s" style="align-self:center;margin-left:4px">or pinch / scroll</span></div>'}
+function legend(){const lv=S.lv||"both",cd=(S.cm||"line")==="candle";return'<div class="s" style="display:flex;gap:14px;margin-top:4px;flex-wrap:wrap"><span style="color:var(--ac);opacity:'+(lv==="market"?".3":"1")+'">● Model</span><span style="color:var(--am);opacity:'+(lv==="model"?".3":"1")+'">● Market</span><span>Prediction error · lower = better</span></div>'+(cd?'<div class="s" style="margin-top:2px">Green candle: error fell that round. Red: it got worse.'+(lv==="both"?" Right, outlined candle is the Market: filled amber = error fell, hollow = it got worse.":"")+"</div>":"")}
+function attach(el,tip,getG,full){const P=new Map();let down=null,moved=false,pin=null;
+const svg=()=>el.querySelector("svg"),idx=cx=>{const g=getG(),r=svg().getBoundingClientRect(),x=(cx-r.left)/r.width*g.w;return(x-g.L)/g.pw*g.span+g.s};
+const show=e=>{const g=getG(),sv=svg();if(!g||!sv)return;let i=Math.round(idx(e.clientX));i=Math.max(g.s,Math.min(g.e,i));
+const px=g.X(i).toFixed(1),xh=sv.querySelector("#xh");xh.setAttribute("x1",px);xh.setAttribute("x2",px);xh.style.display="";
+const d1=sv.querySelector("#d1"),d2=sv.querySelector("#d2");d1.setAttribute("cx",px);d1.setAttribute("cy",g.Y(g.d.km[i]).toFixed(1));d2.setAttribute("cx",px);d2.setAttribute("cy",g.Y(g.d.kk[i]).toFixed(1));
 d1.style.display=(S.lv||"both")==="market"?"none":"";d2.style.display=(S.lv||"both")==="model"?"none":"";
-if(tip)tip.textContent=new Date(g.d.dt[i]+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+" \u00b7 Match "+(i+1)+" \u00b7 Model "+g.d.km[i].toFixed(3)+" \u00b7 Market "+g.d.kk[i].toFixed(3)};
-svg.addEventListener("pointerdown",e=>{down={x:e.clientX,y:e.clientY,t:Date.now()};moved=false;show(e);try{svg.setPointerCapture(e.pointerId)}catch(x){}});
-svg.addEventListener("pointermove",e=>{if(down){if(Math.abs(e.clientX-down.x)>6||Math.abs(e.clientY-down.y)>6)moved=true;show(e)}else if(e.pointerType==="mouse")show(e)});
-svg.addEventListener("pointerup",()=>{if(down&&!moved&&!full&&Date.now()-down.t<400)openFull();down=null});
-svg.addEventListener("pointercancel",()=>{down=null})}
-function paintInline(){const card=document.getElementById("mchart");if(!card)return;const w=Math.max(240,card.clientWidth-24),d=series(),c=draw(d,w,210,S.cm||"line",S.lv||"both");
-card.innerHTML=ctrl()+c.html+'<div class="ctip s" style="min-height:18px;margin-top:4px">Touch and drag to inspect \u00b7 tap to open full screen</div>'+legend();wire(card,c.geo,false)}
-function paintFull(){const o=document.getElementById("fs");if(!o)return;const w=innerWidth-24,h=Math.max(180,innerHeight-230),d=series(),c=draw(d,w,h,S.cm||"line",S.lv||"both");
-o.innerHTML='<div style="display:flex;align-items:center;min-height:48px;gap:12px"><button data-fsc="1" style="background:none;border:0;color:var(--ac);font:700 15px system-ui;min-height:44px">\u2039 Close</button><b>Model vs market over time</b></div>'+ctrl()+'<div style="flex:1">'+c.html+'</div><div class="ctip s" style="min-height:18px;margin-top:4px">Touch and drag to inspect</div>'+legend();wire(o,c.geo,true)}
+if(tip)tip.textContent=new Date(g.d.dt[i]+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})+" · Match "+(i+1)+" · Model "+g.d.km[i].toFixed(3)+" · Market "+g.d.kk[i].toFixed(3)};
+el.addEventListener("pointerdown",e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY});try{el.setPointerCapture(e.pointerId)}catch(x){}
+if(full&&P.size===2){const q=[...P.values()],g=getG();pin={d0:Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y)||1,s0:g.s,e0:g.e,c0:idx((q[0].x+q[1].x)/2)};down=null;return}
+if(P.size===1){down={x:e.clientX,y:e.clientY,t:Date.now()};moved=false;show(e)}});
+el.addEventListener("pointermove",e=>{if(P.has(e.pointerId))P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+if(pin&&P.size>=2){const q=[...P.values()],g=getG(),r=svg().getBoundingClientRect(),dist=Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y)||1,mid=((q[0].x+q[1].x)/2-r.left)/r.width*g.w,fr=Math.max(0,Math.min(1,(mid-g.L)/g.pw)),sp=(pin.e0-pin.s0)*pin.d0/dist;zoomTo(pin.c0-fr*sp,pin.c0+(1-fr)*sp);return}
+if(down){if(Math.abs(e.clientX-down.x)>6||Math.abs(e.clientY-down.y)>6)moved=true;show(e)}else if(e.pointerType==="mouse"&&!pin)show(e)});
+const up=e=>{P.delete(e.pointerId);if(P.size<2)pin=null;if(e.type==="pointerup"&&down&&!moved&&!full&&Date.now()-down.t<400)openFull();if(P.size===0)down=null};
+el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+if(full)el.addEventListener("wheel",e=>{e.preventDefault();const g=getG(),c=idx(e.clientX),fr=(c-g.s)/(g.e-g.s),sp=(g.e-g.s)*(e.deltaY>0?1.2:1/1.2);zoomTo(c-fr*sp,c+(1-fr)*sp)},{passive:false})}
+function zoomTo(a,b){const d=series(),lo=s0(d),hi=d.n-1;let sp=Math.max(5,Math.min(hi-lo,b-a));if(a<lo)a=lo;if(a+sp>hi)a=hi-sp;a=Math.max(lo,a);
+S.zv=sp>=hi-lo-0.5?null:[a,a+sp];fsPaint();zbSync()}
+function zbSync(){const o=document.getElementById("fs");if(o)o.querySelectorAll("[data-zb]").forEach(x=>x.classList.toggle("on",x.dataset.zb==="all"&&!S.zv))}
+function fsPaint(){const c=document.getElementById("fsc");if(!c)return;const w=innerWidth-24,h=Math.max(180,innerHeight-270),r=draw(series(),w,h,S.cm||"line",S.lv||"both",true);GF=r.geo;c.innerHTML=r.html}
+function paintInline(){const card=document.getElementById("mchart");if(!card)return;const w=Math.max(240,card.clientWidth-24),c=draw(series(),w,210,S.cm||"line",S.lv||"both",false);GI=c.geo;
+card.innerHTML=ctrl()+'<div id="mcs">'+c.html+'</div><div class="ctip s" style="min-height:18px;margin-top:4px">Touch and drag to inspect · tap to open full screen</div>'+legend();attach(card.querySelector("#mcs"),card.querySelector(".ctip"),()=>GI,false)}
+function paintFull(){const o=document.getElementById("fs");if(!o)return;
+o.innerHTML='<div style="display:flex;align-items:center;min-height:48px;gap:12px"><button data-fsc="1" style="background:none;border:0;color:var(--ac);font:700 15px system-ui;min-height:44px">‹ Close</button><b>Model vs market over time</b></div>'+ctrl()+'<div id="fsc" style="flex:1;touch-action:none"></div>'+zbar()+'<div class="ctip s" style="min-height:18px;margin-top:4px">Touch and drag to inspect</div>'+legend();
+fsPaint();attach(o.querySelector("#fsc"),o.querySelector(".ctip"),()=>GF,true)}
 function openFull(){if(document.getElementById("fs"))return;const o=document.createElement("div");o.id="fs";o.style.cssText="position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;padding:12px;overflow:auto";document.body.appendChild(o);try{history.pushState({fs:1},"")}catch(e){}paintFull()}
 function redraw(){paintInline();paintFull()}
-function chartUp(){const v=document.getElementById("v"),s=v.querySelector('svg[role="img"]');if(!s||!D.mr||D.mr.length<3)return;const card=s.parentNode,h=card.previousElementSibling;
+function chartUp(){const v=document.getElementById("v"),s=v.querySelector('svg[role="img"]');if(!s)return;const card=s.parentNode,h=card.previousElementSibling;
+if(MF().n<3){card.innerHTML='<div class="s">Too few matches in this period for a chart. Pick a longer range.</div>';return}
 if(h&&h.classList.contains("h")&&h.firstChild)h.firstChild.nodeValue="Model vs market over time";card.id="mchart";paintInline()}
 const R12=render;
 render=function(){R12();try{if(S.tab==="model")chartUp()}catch(e){}};
-document.addEventListener("click",e=>{const c=e.target.closest("[data-cm]"),l=e.target.closest("[data-lv]"),x=e.target.closest("[data-fsc]");
+document.addEventListener("click",e=>{const c=e.target.closest("[data-cm]"),l=e.target.closest("[data-lv]"),x=e.target.closest("[data-fsc]"),m=e.target.closest("[data-mrg]"),z=e.target.closest("[data-zb]");
+if(m){S.mrg=m.dataset.mrg;S.zv=null;render();return}
+if(z){const d=series(),v=z.dataset.zb;if(v==="all")S.zv=null;else{const cut=Date.parse(d.dt[d.n-1])-(+v-1)*864e5;let i=d.n-1;while(i>0&&Date.parse(d.dt[i-1])>=cut)i--;zoomTo(i,d.n-1);return}fsPaint();zbSync();return}
 if(c){S.cm=c.dataset.cm;redraw();return}
 if(l){S.lv=l.dataset.lv;redraw();return}
 if(x){history.back()}});
