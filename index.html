@@ -37,14 +37,14 @@ nav button{flex:1;background:none;border:0;color:var(--mu);font:600 10px system-
 <main id="v"></main>
 <nav id="n" aria-label="Main"></nav>
 <script>
-let D=null,AS="";;
+let D=null,AS="",NEWS=[],NAS="";;
 let CODE={"Arsenal":"ARS","Aston Villa":"AVL","Bournemouth":"BOU","Brentford":"BRE","Brighton":"BHA","Chelsea":"CHE","Coventry":"COV","Crystal Palace":"CRY","Everton":"EVE","Fulham":"FUL","Hull":"HUL","Ipswich":"IPS","Leeds":"LEE","Liverpool":"LIV","Man City":"MCI","Man United":"MUN","Newcastle":"NEW","Nott'm Forest":"NFO","Sunderland":"SUN","Tottenham":"TOT"};
 const q=s=>String(s).replace(/'/g,"\u2019");
 const S={tab:"home",view:"up",open:null,team:null,sim:null,docs:[],db:null,uid:null,msg:""};
 let T={},TB=[];
 let K="pl";
 function switchLeague(k){K=k;D=LG[k];CODE=D.codes;build();S.open=null;S.team=null;S.sim=null;if(S.tab==="team"||S.tab==="sim")S.tab="table";render()}
-function leagueChips(){return S.tab==="tracker"?"":'<div class="chips">'+Object.keys(LG).map(k=>'<button data-lg="'+k+'" class="'+(K===k?"on":"")+'">'+LG[k].name+"</button>").join("")+"</div>"}
+function leagueChips(){return S.tab==="tracker"||S.tab==="news"?"":'<div class="chips">'+Object.keys(LG).map(k=>'<button data-lg="'+k+'" class="'+(K===k?"on":"")+'">'+LG[k].name+"</button>").join("")+"</div>"}
 function build(){T={};D.res.forEach(r=>{const[d,h,a,hg,ag]=r;for(const[t,gf,ga]of[[h,hg,ag],[a,ag,hg]]){const x=T[t]||(T[t]={t,P:0,W:0,D:0,L:0,GF:0,GA:0,Pts:0,f:[]});x.P++;x.GF+=gf;x.GA+=ga;const o=gf>ga?"W":gf===ga?"D":"L";x[o]++;x.Pts+=o==="W"?3:o==="D"?1:0;x.f.push(o)}});
 TB=Object.values(T).sort((a,b)=>b.Pts-a.Pts||(b.GF-b.GA)-(a.GF-a.GA)||b.GF-a.GF);TB.forEach((x,i)=>x.pos=i+1);}
 let LG={};
@@ -200,15 +200,15 @@ async function act(a,id){if(a==="login")return sbLogin();if(a==="logout")return 
  else if(a==="ev"){const o=+val("eo"),p=+val("ep")/100;document.getElementById("evr").textContent=o>1&&p>0&&p<1?"Expected value per GHS 1: "+(p*o-1>=0?"+":"\u2212")+Math.abs(p*o-1).toFixed(3)+". Break-even probability: "+(100/o).toFixed(1)+"%. Your probability is only as good as your estimate.":"Enter odds above 1.00 and a probability between 0 and 100."}
  }catch(e){S.msg="Could not save ("+(e&&e.code||"error")+"). Check you are signed in."; if(S.tab==="tracker")render()}}
 
-const TABS=[["home","Home","M4 11l8-7 8 7v9H4z"],["matches","Matches","M12 3a9 9 0 100 18 9 9 0 000-18zM12 8l3 2-1 4h-4l-1-4z"],["table","Table","M4 6h16M4 12h16M4 18h16"],["season","Season","M4 20V10M10 20V4M16 20v-7M22 20H2"],["model","Model","M3 17l5-6 4 3 8-9M3 21h18"],["tracker","Tracker","M4 8h16v11H4zM8 8V5h8v3"]];
+const TABS=[["home","Home","M4 11l8-7 8 7v9H4z"],["matches","Matches","M12 3a9 9 0 100 18 9 9 0 000-18zM12 8l3 2-1 4h-4l-1-4z"],["table","Table","M4 6h16M4 12h16M4 18h16"],["news","News","M5 4h11v16H5zM16 8h3v10a2 2 0 01-2 2M8 8h5M8 12h5M8 16h3"],["model","Model","M3 17l5-6 4 3 8-9M3 21h18"],["tracker","Tracker","M4 8h16v11H4zM8 8V5h8v3"]];
 function render(){document.getElementById("n").innerHTML=TABS.map(t=>'<button data-t="'+t[0]+'" class="'+((S.tab===t[0]||(t[0]==="table"&&S.tab==="team")||(t[0]==="matches"&&S.tab==="sim"))?"on":"")+'"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+t[2]+'"/></svg>'+t[1]+"</button>").join("");
- const sub={home:D.name+" \u00b7 data updated "+AS,matches:D.mw,table:D.name+" 2026/27",season:"Season predictor",model:"Model performance",team:"Team",sim:"Scenario simulator",tracker:"Your bets, private to you"}[S.tab];
- document.getElementById("v").innerHTML="<h1>Foot<b>IQ</b></h1><div class='s'>"+sub+"</div>"+leagueChips()+({home,matches,table,season,model:modelPage,team:teamPage,sim:simPage,tracker:trackerPage})[S.tab]();
+ const sub={home:D.name+" \u00b7 data updated "+AS,matches:D.mw,table:D.name+" 2026/27",season:"Season predictor",news:"Football headlines"+(NAS&&ago(NAS)?" \u00b7 updated "+ago(NAS):""),model:"Model performance",team:"Team",sim:"Scenario simulator",tracker:"Your bets, private to you"}[S.tab];
+ document.getElementById("v").innerHTML="<h1>Foot<b>IQ</b></h1><div class='s'>"+sub+"</div>"+leagueChips()+({home,matches,table,season,news:newsPage,model:modelPage,team:teamPage,sim:simPage,tracker:trackerPage})[S.tab]();
  document.getElementById("v").innerHTML=document.getElementById("v").innerHTML.replace(/Nott'm/g,"Nott\u2019m")}
 document.addEventListener("click",e=>{const lg=e.target.closest("[data-lg]"),ac=e.target.closest("[data-act]"),sm=e.target.closest("[data-sim]"),pr=e.target.closest("[data-p]"),tm=e.target.closest("[data-tm]"),t=e.target.closest("[data-t]"),o=e.target.closest("[data-o]"),v=e.target.closest("[data-v]");
  if(lg){switchLeague(lg.dataset.lg)}else if(ac){act(ac.dataset.act,ac.dataset.id)}else if(sm){S.sim={i:+sm.dataset.sim,ah:0,dh:0,aa:0,da:0,hf:1.16};S.tab="sim";window.scrollTo(0,0);render()}else if(pr){const i=S.sim.i,P={ha:{ah:-15},aa:{aa:-15},hd:{dh:-10},nh:{hf:1},r:{}};S.sim=Object.assign({i,ah:0,dh:0,aa:0,da:0,hf:1.16},P[pr.dataset.p]);render()}else if(tm){S.team=tm.dataset.tm;S.tab="team";window.scrollTo(0,0);render()}else if(t){S.tab=t.dataset.t;window.scrollTo(0,0);render()}else if(v){S.view=v.dataset.v;render()}else if(o){const k=o.dataset.o;S.open=S.open===k?null:k;render()}});
 document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k||!S.sim)return;S.sim[k]=+e.target.value;document.getElementById("v_"+k).textContent=k==="hf"?S.sim[k].toFixed(2):sg(S.sim[k])+"%";document.getElementById("simres").innerHTML=simRes()});
-async function init(){document.getElementById("v").innerHTML='<p class="s">Loading\u2026</p>';try{const r=await fetch("data.json?"+Date.now());if(!r.ok)throw new Error("data.json not found ("+r.status+")");const j=await r.json();LG=j.leagues;AS=j.asof||"";const ks=Object.keys(LG);K=LG[K]?K:ks[0];D=LG[K];CODE=D.codes;build();render()}catch(e){document.getElementById("v").innerHTML='<div class="note">Could not load data: '+esc2(e.message)+"</div>";return}sbInit()}/* FootIQ add-on: live scores, 1st/2nd/3rd fix, season label, old-data warning */
+async function init(){document.getElementById("v").innerHTML='<p class="s">Loading\u2026</p>';try{const r=await fetch("data.json?"+Date.now());if(!r.ok)throw new Error("data.json not found ("+r.status+")");const j=await r.json();LG=j.leagues;AS=j.asof||"";NEWS=j.news||[];NAS=j.news_asof||"";const ks=Object.keys(LG);K=LG[K]?K:ks[0];D=LG[K];CODE=D.codes;build();render()}catch(e){document.getElementById("v").innerHTML='<div class="note">Could not load data: '+esc2(e.message)+"</div>";return}sbInit()}/* FootIQ add-on: live scores, 1st/2nd/3rd fix, season label, old-data warning */
 (function(){
 const COMP={pl:"PL",sp:"PD",it:"SA",de:"BL1",fr:"FL1",nl:"DED",pt:"PPL",en2:"ELC"};
 const LIVE=s=>s==="IN_PLAY"||s==="PAUSED"||s==="EXTRA_TIME"||s==="PENALTY_SHOOTOUT";
@@ -250,7 +250,7 @@ const want=()=>(S.tab==="home"||S.tab==="matches")&&document.visibilityState==="
 function tick(){if(!want())return;if(Date.now()-LVTRY>=30000)load();else paint()}
 function post(){const v=document.getElementById("v"),sub=v.querySelector(".s");if(!sub||!D)return;
 const w=document.createTreeWalker(v,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode()){if(/\dth \u00b7 /.test(t.nodeValue))t.nodeValue=t.nodeValue.replace(/(\d+)th( \u00b7 )/g,(m,n,r)=>og(+n)+r)}
-if(S.tab!=="tracker"){
+if(S.tab!=="tracker"&&S.tab!=="news"){
 if(D.season&&sub.textContent.indexOf(D.season)<0)sub.textContent+=" \u00b7 season "+D.season;
 const m=stale();if(m)sub.insertAdjacentHTML("afterend",'<div class="note" style="border-color:var(--bad);color:var(--bad)">'+m+"</div>")}
 v.querySelectorAll(".note").forEach(n=>{if(n.textContent.indexOf("The market is still slightly ahead of the model")>=0)n.textContent=lead()});
@@ -559,7 +559,10 @@ function s0(d){return d.n>12?10:0}
 function view(d){const zk=K+"|"+(S.mrg||"all");if(S.zk!==zk){S.zk=zk;S.zv=null}
 let a=s0(d),b=d.n-1;if(S.zv){a=Math.max(a,Math.round(S.zv[0]));b=Math.min(b,Math.round(S.zv[1]))}
 if(b-a<5){b=Math.min(d.n-1,a+5);a=Math.max(s0(d),b-5)}return[a,Math.max(a+1,b)]}
-function groups(dt,a,b){const g=[];let st=a;for(let i=a+1;i<=b+1;i++){if(i===b+1||(Date.parse(dt[i])-Date.parse(dt[st]))/864e5>=5){g.push([st,i-1]);st=i}}return g}
+function groups(dt,a,b,days){const day=i=>Date.parse(dt[i])/864e5,g=[],T=days<=20?6:days<=45?12:0,gap=T?1:days<=75?3:5;let st=a;
+for(let i=a+1;i<=b+1;i++){if(i===b+1||day(i)-day(st)>=gap){g.push([st,i-1]);st=i}}
+while(T&&g.length>T){let bi=0,bv=1e9;for(let i=0;i<g.length-1;i++){const v=(day(g[i+1][0])-day(g[i][1]))*1000+(g[i+1][1]-g[i][0]);if(v<bv){bv=v;bi=i}}g.splice(bi,2,[g[bi][0],g[bi+1][1]])}
+return g}
 function draw(d,w,h,cm,lv,full){const v=view(d),s=v[0],e=v[1],L=8,RR=46,T=8,B=22,pw=w-L-RR,ph=h-T-B,span=Math.max(1,e-s),vals=[];
 for(let i=Math.max(0,s-1);i<=e;i++){if(lv!=="market")vals.push(d.km[i]);if(lv!=="model")vals.push(d.kk[i])}
 let mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals);const pad=(mx-mn)*0.08||0.01;mn-=pad;mx+=pad;
@@ -569,20 +572,21 @@ const days=(Date.parse(d.dt[e])-Date.parse(d.dt[s]))/864e5;let last=-99;
 if(days>75){let pm="";for(let i=s;i<=e;i++){const m=d.dt[i].slice(0,7);if(m!==pm){pm=m;const x=X(i);if(x-last>34){o+='<text class="xl" x="'+x.toFixed(1)+'" y="'+(h-6)+'" font-size="10" fill="var(--mu)">'+MO[+m.slice(5,7)-1]+"</text>";last=x}}}}
 else{let pk="";for(let i=s;i<=e;i++){const k=d.dt[i];if(k===pk)continue;pk=k;const x=X(i);if(x-last>48&&x<L+pw-30){o+='<text class="xl" x="'+x.toFixed(1)+'" y="'+(h-6)+'" font-size="10" fill="var(--mu)">'+(+k.slice(8))+" "+MO[+k.slice(5,7)-1]+"</text>";last=x}}}
 const pts=ser=>{let p="";for(let i=s;i<=e;i++)p+=X(i).toFixed(1)+","+Y(ser[i]).toFixed(1)+" ";return p};
-const cndl=(ser,a,b,xc,bw,hollow)=>{const op=a>0?ser[a-1]:ser[a],cl=ser[b];let hi=Math.max(op,cl),lo=Math.min(op,cl);for(let i=a;i<=b;i++){hi=Math.max(hi,ser[i]);lo=Math.min(lo,ser[i])}
-const up=cl<op-1e-9,dn=cl>op+1e-9,col=hollow?"var(--am)":up?"var(--ac)":dn?"var(--bad)":"var(--gr)",fill=hollow?(up?"var(--am)":"var(--card)"):col,fo=hollow&&up?' fill-opacity=".55"':"";
-return'<line class="wk" x1="'+xc.toFixed(1)+'" x2="'+xc.toFixed(1)+'" y1="'+Y(hi).toFixed(1)+'" y2="'+Y(lo).toFixed(1)+'" stroke="'+col+'" stroke-width="1.5"/><rect class="cd" x="'+(xc-bw/2).toFixed(1)+'" y="'+Math.min(Y(op),Y(cl)).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1.5,Math.abs(Y(op)-Y(cl))).toFixed(1)+'" fill="'+fill+'"'+fo+(hollow?' stroke="var(--am)" stroke-width="1.5"':"")+"/>"};
-if(cm==="candle"){const cw=pw/span;groups(d.dt,s,e).forEach(g=>{const a=g[0],b=g[1],xc=(X(a)+X(b))/2,bw=Math.max(4,Math.min(26,(b-a+1)*cw*0.7));
+const cndl=(ser,a,b,xc,bw,mk)=>{const op=a>0?ser[a-1]:ser[a],cl=ser[b];let hi=Math.max(op,cl),lo=Math.min(op,cl);for(let i=a;i<=b;i++){hi=Math.max(hi,ser[i]);lo=Math.min(lo,ser[i])}
+const col=mk?"var(--am)":"var(--ac)",solid=cl<op-1e-9;
+return'<line class="wk" x1="'+xc.toFixed(1)+'" x2="'+xc.toFixed(1)+'" y1="'+Y(hi).toFixed(1)+'" y2="'+Y(lo).toFixed(1)+'" stroke="'+col+'" stroke-width="1.5"/><rect class="cd" x="'+(xc-bw/2).toFixed(1)+'" y="'+Math.min(Y(op),Y(cl)).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(1.5,Math.abs(Y(op)-Y(cl))).toFixed(1)+'" fill="'+(solid?col:"var(--card)")+'" stroke="'+col+'" stroke-width="1.5"/>'};
+if(cm==="candle"){const cw=pw/span;groups(d.dt,s,e,days).forEach(g=>{const a=g[0],b=g[1],xc=(X(a)+X(b))/2,bw=Math.max(4,Math.min(26,(b-a+1)*cw*0.7));
 if(lv==="both"){const w1=Math.max(3,bw/2-1);o+=cndl(d.km,a,b,xc-w1/2-1,w1,false)+cndl(d.kk,a,b,xc+w1/2+1,w1,true)}
-else o+=cndl(lv==="market"?d.kk:d.km,a,b,xc,Math.min(bw,18),false)})}
+else o+=cndl(lv==="market"?d.kk:d.km,a,b,xc,Math.min(bw,18),lv==="market")})}
 else{if(lv!=="model")o+='<polyline points="'+pts(d.kk)+'" fill="none" stroke="var(--am)" stroke-width="2"/>';if(lv!=="market")o+='<polyline points="'+pts(d.km)+'" fill="none" stroke="var(--ac)" stroke-width="2"/>'}
 o+='<line id="xh" y1="'+T+'" y2="'+(T+ph)+'" stroke="var(--mu)" stroke-dasharray="3 3" style="display:none"/><circle id="d1" r="3.5" fill="var(--ac)" style="display:none"/><circle id="d2" r="3.5" fill="var(--am)" style="display:none"/>';
 return{html:'<svg viewBox="0 0 '+w+" "+h+'" width="100%" role="img" aria-label="Model versus market over time" style="display:block;touch-action:'+(full?"none":"pan-y")+';cursor:pointer">'+o+"</svg>",geo:{s:s,e:e,L:L,pw:pw,span:span,w:w,X:X,Y:Y,d:d,s0:s0(d)}}}
 function ctrl(){const cm=S.cm||"line",lv=S.lv||"both",b=(a,v,l,on)=>'<button '+a+'="'+v+'" class="'+(on?"on":"")+'" style="flex:none;white-space:nowrap;padding:8px 10px">'+l+"</button>";
 return'<div class="chips" style="margin:0 0 8px;flex-wrap:nowrap;gap:4px;overflow-x:auto">'+b("data-cm","line","Line",cm==="line")+b("data-cm","candle","Candles",cm==="candle")+b("data-lv","both","Both",lv==="both")+b("data-lv","model","Model",lv==="model")+b("data-lv","market","Market",lv==="market")+"</div>"}
-function zbar(){const z=!S.zv,b=(v,l,on)=>'<button data-zb="'+v+'" class="'+(on?"on":"")+'" style="flex:none;white-space:nowrap;padding:7px 12px">'+l+"</button>";
-return'<div class="chips" style="margin:8px 0 0;flex-wrap:nowrap;gap:4px"><span class="s" style="align-self:center;margin-right:4px">Zoom</span>'+b("all","All",z)+b("30","30d",false)+b("14","14d",false)+'<span class="s" style="align-self:center;margin-left:4px">or pinch / scroll</span></div>'}
-function legend(){const lv=S.lv||"both",cd=(S.cm||"line")==="candle";return'<div class="s" style="display:flex;gap:14px;margin-top:4px;flex-wrap:wrap"><span style="color:var(--ac);opacity:'+(lv==="market"?".3":"1")+'">● Model</span><span style="color:var(--am);opacity:'+(lv==="model"?".3":"1")+'">● Market</span><span>Prediction error · lower = better</span></div>'+(cd?'<div class="s" style="margin-top:2px">Green candle: error fell that round. Red: it got worse.'+(lv==="both"?" Right, outlined candle is the Market: filled amber = error fell, hollow = it got worse.":"")+"</div>":"")}
+function zact(){return S.zv?(S.zm||""):"all"}
+function zbar(){const z=zact(),b=(v,l)=>'<button data-zb="'+v+'" class="'+(z===v?"on":"")+'" style="flex:none;white-space:nowrap;padding:7px 12px">'+l+"</button>";
+return'<div class="chips" style="margin:8px 0 0;flex-wrap:nowrap;gap:4px"><span class="s" style="align-self:center;margin-right:4px">Zoom</span>'+b("all","All")+b("30","30d")+b("14","14d")+'<span class="s" style="align-self:center;margin-left:4px">or pinch / scroll</span></div>'}
+function legend(){const lv=S.lv||"both",cd=(S.cm||"line")==="candle";return'<div class="s" style="display:flex;gap:14px;margin-top:4px;flex-wrap:wrap"><span style="color:var(--ac);opacity:'+(lv==="market"?".3":"1")+'">● Model</span><span style="color:var(--am);opacity:'+(lv==="model"?".3":"1")+'">● Market</span><span>Prediction error · lower = better</span></div>'+(cd?'<div class="s" style="margin-top:2px">Solid candle: prediction error fell (better). Hollow: it rose (worse).'+(lv==="both"?" Model on the left, Market on the right.":"")+"</div>":"")}
 function attach(el,tip,getG,full){const P=new Map();let down=null,moved=false,pin=null;
 const svg=()=>el.querySelector("svg"),idx=cx=>{const g=getG(),r=svg().getBoundingClientRect(),x=(cx-r.left)/r.width*g.w;return(x-g.L)/g.pw*g.span+g.s};
 const show=e=>{const g=getG(),sv=svg();if(!g||!sv)return;let i=Math.round(idx(e.clientX));i=Math.max(g.s,Math.min(g.e,i));
@@ -599,15 +603,16 @@ if(down){if(Math.abs(e.clientX-down.x)>6||Math.abs(e.clientY-down.y)>6)moved=tru
 const up=e=>{P.delete(e.pointerId);if(P.size<2)pin=null;if(e.type==="pointerup"&&down&&!moved&&!full&&Date.now()-down.t<400)openFull();if(P.size===0)down=null};
 el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
 if(full)el.addEventListener("wheel",e=>{e.preventDefault();const g=getG(),c=idx(e.clientX),fr=(c-g.s)/(g.e-g.s),sp=(g.e-g.s)*(e.deltaY>0?1.2:1/1.2);zoomTo(c-fr*sp,c+(1-fr)*sp)},{passive:false})}
-function zoomTo(a,b){const d=series(),lo=s0(d),hi=d.n-1;let sp=Math.max(5,Math.min(hi-lo,b-a));if(a<lo)a=lo;if(a+sp>hi)a=hi-sp;a=Math.max(lo,a);
-S.zv=sp>=hi-lo-0.5?null:[a,a+sp];fsPaint();zbSync()}
-function zbSync(){const o=document.getElementById("fs");if(o)o.querySelectorAll("[data-zb]").forEach(x=>x.classList.toggle("on",x.dataset.zb==="all"&&!S.zv))}
-function fsPaint(){const c=document.getElementById("fsc");if(!c)return;const w=innerWidth-24,h=Math.max(180,innerHeight-270),r=draw(series(),w,h,S.cm||"line",S.lv||"both",true);GF=r.geo;c.innerHTML=r.html}
+function zoomTo(a,b,m){const d=series(),lo=s0(d),hi=d.n-1;let sp=Math.max(5,Math.min(hi-lo,b-a));if(a<lo)a=lo;if(a+sp>hi)a=hi-sp;a=Math.max(lo,a);
+S.zv=sp>=hi-lo-0.5?null:[a,a+sp];S.zm=S.zv?(m||""):"all";fsPaint();zbSync()}
+function zbSync(){const o=document.getElementById("fs");if(o)o.querySelectorAll("[data-zb]").forEach(x=>x.classList.toggle("on",x.dataset.zb===zact()))}
+function fsPaint(){const c=document.getElementById("fsc");if(!c)return;const w=innerWidth-24,h=Math.max(170,innerHeight-320),r=draw(series(),w,h,S.cm||"line",S.lv||"both",true);GF=r.geo;c.innerHTML=r.html}
 function paintInline(){const card=document.getElementById("mchart");if(!card)return;const w=Math.max(240,card.clientWidth-24),c=draw(series(),w,210,S.cm||"line",S.lv||"both",false);GI=c.geo;
 card.innerHTML=ctrl()+'<div id="mcs">'+c.html+'</div><div class="ctip s" style="min-height:18px;margin-top:4px">Touch and drag to inspect · tap to open full screen</div>'+legend();attach(card.querySelector("#mcs"),card.querySelector(".ctip"),()=>GI,false)}
+function lgRow(){return'<div class="chips" style="margin:0 0 8px;flex-wrap:nowrap;gap:4px;overflow-x:auto">'+Object.keys(LG).map(k=>'<button data-fsl="'+k+'" class="'+(K===k?"on":"")+'" style="flex:none;white-space:nowrap;padding:7px 12px">'+LG[k].name+"</button>").join("")+"</div>"}
 function paintFull(){const o=document.getElementById("fs");if(!o)return;
-o.innerHTML='<div style="display:flex;align-items:center;min-height:48px;gap:12px"><button data-fsc="1" style="background:none;border:0;color:var(--ac);font:700 15px system-ui;min-height:44px">‹ Close</button><b>Model vs market over time</b></div>'+ctrl()+'<div id="fsc" style="flex:1;touch-action:none"></div>'+zbar()+'<div class="ctip s" style="min-height:18px;margin-top:4px">Touch and drag to inspect</div>'+legend();
-fsPaint();attach(o.querySelector("#fsc"),o.querySelector(".ctip"),()=>GF,true)}
+o.innerHTML='<div style="display:flex;align-items:center;min-height:48px;gap:12px"><button data-fsc="1" style="background:none;border:0;color:var(--ac);font:700 15px system-ui;min-height:44px">‹ Close</button><b>Model vs market over time</b></div>'+lgRow()+ctrl()+'<div id="fsc" style="flex:1;touch-action:none"></div>'+zbar()+'<div class="ctip s" style="min-height:18px;margin-top:4px">Touch and drag to inspect</div>'+legend();
+fsPaint();attach(o.querySelector("#fsc"),o.querySelector(".ctip"),()=>GF,true);const on=o.querySelector("[data-fsl].on");if(on&&on.scrollIntoView)on.scrollIntoView({block:"nearest",inline:"center"})}
 function openFull(){if(document.getElementById("fs"))return;const o=document.createElement("div");o.id="fs";o.style.cssText="position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;padding:12px;overflow:auto";document.body.appendChild(o);try{history.pushState({fs:1},"")}catch(e){}paintFull()}
 function redraw(){paintInline();paintFull()}
 function chartUp(){const v=document.getElementById("v"),s=v.querySelector('svg[role="img"]');if(!s)return;const card=s.parentNode,h=card.previousElementSibling;
@@ -615,9 +620,10 @@ if(MF().n<3){card.innerHTML='<div class="s">Too few matches in this period for a
 if(h&&h.classList.contains("h")&&h.firstChild)h.firstChild.nodeValue="Model vs market over time";card.id="mchart";paintInline()}
 const R12=render;
 render=function(){R12();try{if(S.tab==="model")chartUp()}catch(e){}};
-document.addEventListener("click",e=>{const c=e.target.closest("[data-cm]"),l=e.target.closest("[data-lv]"),x=e.target.closest("[data-fsc]"),m=e.target.closest("[data-mrg]"),z=e.target.closest("[data-zb]");
+document.addEventListener("click",e=>{const c=e.target.closest("[data-cm]"),l=e.target.closest("[data-lv]"),x=e.target.closest("[data-fsc]"),m=e.target.closest("[data-mrg]"),z=e.target.closest("[data-zb]"),fl=e.target.closest("[data-fsl]");
+if(fl){switchLeague(fl.dataset.fsl);paintFull();return}
 if(m){S.mrg=m.dataset.mrg;S.zv=null;render();return}
-if(z){const d=series(),v=z.dataset.zb;if(v==="all")S.zv=null;else{const cut=Date.parse(d.dt[d.n-1])-(+v-1)*864e5;let i=d.n-1;while(i>0&&Date.parse(d.dt[i-1])>=cut)i--;zoomTo(i,d.n-1);return}fsPaint();zbSync();return}
+if(z){const d=series(),v=z.dataset.zb;if(v==="all")S.zv=null;else{const cut=Date.parse(d.dt[d.n-1])-(+v-1)*864e5;let i=d.n-1;while(i>0&&Date.parse(d.dt[i-1])>=cut)i--;zoomTo(i,d.n-1,v);return}fsPaint();zbSync();return}
 if(c){S.cm=c.dataset.cm;redraw();return}
 if(l){S.lv=l.dataset.lv;redraw();return}
 if(x){history.back()}});
@@ -671,6 +677,35 @@ const R13=render;
 render=function(){R13();try{if(S.tab==="match"){if(S.mt!==xo){xo=S.mt;xt=0}tabs();view();if(Date.now()-xt>=30000)load()}}catch(e){}};
 setInterval(()=>{if(S.tab==="match"&&document.visibilityState==="visible"&&(S.mt.tab==="lu"||S.mt.tab==="su")&&Date.now()-xt>=30000)load()},5000);
 })();})();  
+/* FootIQ step I: News tab (replaces Season), Season predictor moved into the League table screen */
+function ago(iso){const m=Math.round((Date.now()-Date.parse(iso))/6e4);if(!(m>=0))return"";if(m<2)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" h ago";const d=Math.round(h/24);return d+(d===1?" day ago":" days ago")}
+function newsPage(){const f=S.nf||"all",
+ chips=[["all","All"],["pl","Premier League"],["sp","La Liga"],["it","Serie A"],["de","Bundesliga"],["fr","Ligue 1"],["transfer","Transfers"],["injury","Injuries"]],
+ ok=a=>f==="all"||(f==="transfer"||f==="injury"?(a.topics||[]).indexOf(f)>=0:(a.leagues||[]).indexOf(f)>=0),
+ list=NEWS.filter(a=>/^https?:\/\//.test(a.url||"")&&ok(a)),
+ tg=t=>'<span class="s" style="border:1px solid var(--line);border-radius:10px;padding:1px 8px;font-size:11px">'+esc2(t)+"</span>";
+ let h='<div class="chips" style="flex-wrap:nowrap;overflow-x:auto">'+chips.map(c=>'<button data-nf="'+c[0]+'" class="'+(f===c[0]?"on":"")+'" style="flex:none;white-space:nowrap;padding:7px 12px">'+c[1]+"</button>").join("")+"</div>";
+ if(!NEWS.length)return h+'<div class="note">No headlines yet. They appear after the next data update.</div>';
+ if(!list.length)return h+'<div class="note">No headlines match this filter in the latest '+NEWS.length+". Try All.</div>";
+ h+=list.map(a=>{const t=[];if(a.clubs&&a.clubs[0])t.push(a.clubs[0]);(a.leagues||[]).slice(0,1).forEach(k=>{if(LG[k])t.push(LG[k].name)});(a.topics||[]).forEach(x=>t.push(x==="transfer"?"Transfers":"Injuries"));
+  return'<a class="card" href="'+esc2(a.url)+'" target="_blank" rel="noopener noreferrer" style="display:block;color:inherit;text-decoration:none"><div style="font-weight:700;line-height:1.3">'+esc2(a.title)+"</div>"
+  +(a.blurb?'<div class="s" style="margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">'+esc2(a.blurb)+"</div>":"")
+  +'<div class="s" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span>'+esc2(a.source)+" · "+ago(a.time)+"</span>"+t.map(tg).join("")+"</div></a>"}).join("");
+ return h+'<div class="s" style="margin-top:10px">Headlines come from free football RSS feeds. Tap one to read it on the publisher’s site.</div>'}
+(function(){
+const T0=table;
+table=function(){return T0()+'<div id="seasonsec"></div>'+hd("Season predictor",D.gp+" games played")+season()};
+const R14=render;
+render=function(){R14();try{
+ const v=document.getElementById("v");
+ if(S.tab==="home"){const h=[...v.querySelectorAll(".h")].find(x=>x.textContent.indexOf("Title race")===0),sp=h&&h.querySelector("span");if(sp){sp.textContent="Season predictor ›";sp.setAttribute("data-sn","1");sp.setAttribute("role","button");sp.style.cursor="pointer";sp.style.padding="8px 0 8px 12px"}}
+ if(S.tab==="table"&&S.sc){S.sc=0;const e=document.getElementById("seasonsec");if(e)e.scrollIntoView()}
+ if(S.tab==="news"){const on=v.querySelector("[data-nf].on");if(on&&on.scrollIntoView)on.scrollIntoView({block:"nearest",inline:"center"})}
+}catch(e){}};
+document.addEventListener("click",e=>{const n=e.target.closest("[data-nf]"),s=e.target.closest("[data-sn]");
+ if(n){S.nf=n.dataset.nf;render();return}
+ if(s){S.tab="table";S.sc=1;render()}});
+})();
 init();
 </script>
 </body>

@@ -1,5 +1,7 @@
 """FootIQ weekly update. Downloads football-data.co.uk files, runs the model, writes data.json."""
-import csv, io, json, math, random, datetime, time, urllib.error, urllib.request
+import csv, io, json, math, random, datetime, time, re, html, sys, unicodedata, urllib.error, urllib.request
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
 from collections import defaultdict
 
 BASE = "https://www.football-data.co.uk/"
@@ -184,6 +186,120 @@ def build(key, cur, prev, fixtures):
                 nrel=C["nrel"], promoted=promoted, hist=hist, histTitle=C["histTitle"], histNote=C["histNote"],
                 mr=mr, ts=ts, res=res, up=up, sim=sim, rec=rec, codes=codes)
 
+# ---------------------------------------------------------------- news (free RSS feeds)
+NEWS_FEEDS = [("Sky Sports", "https://www.skysports.com/rss/11095"),
+              ("BBC Sport", "https://feeds.bbci.co.uk/sport/football/rss.xml")]
+NEWS_KEEP = 30          # articles saved into data.json
+NEWS_MAX_AGE_DAYS = 10  # older items are dropped
+LEAGUE_WORDS = {"pl": ["Premier League"], "sp": ["La Liga", "LaLiga"], "it": ["Serie A"], "de": ["Bundesliga"],
+                "fr": ["Ligue 1"], "nl": ["Eredivisie"], "pt": ["Primeira Liga"], "en2": ["Championship"]}
+# names as written in articles, for clubs whose name in data.json is short or different
+CLUB_ALIASES = {
+    "Man United": ["Manchester United", "Man Utd", "Man United"], "Man City": ["Manchester City", "Man City"],
+    "Tottenham": ["Tottenham", "Spurs"], "Nott'm Forest": ["Nottingham Forest", "Nott'm Forest"],
+    "Aston Villa": ["Aston Villa", "Villa"], "Wolverhampton": ["Wolverhampton", "Wolves"],
+    "Athletic Club": ["Athletic Club", "Athletic Bilbao"], "Atlético Madrid": ["Atletico Madrid", "Atletico"],
+    "Real Betis": ["Real Betis", "Betis"], "Celta Vigo": ["Celta Vigo", "Celta"], "Rayo Vallecano": ["Rayo Vallecano", "Rayo"],
+    "Barcelona": ["Barcelona", "Barca"], "Inter": ["Inter Milan", "Internazionale"], "Milan": ["AC Milan"],
+    "Bayern Munich": ["Bayern Munich", "Bayern"], "Dortmund": ["Borussia Dortmund", "Dortmund"],
+    "Leverkusen": ["Bayer Leverkusen", "Leverkusen"], "Gladbach": ["Monchengladbach", "Gladbach"],
+    "RB Leipzig": ["RB Leipzig", "Leipzig"], "Köln": ["FC Koln", "Koln", "Cologne"], "Hamburger SV": ["Hamburg"],
+    "Werder Bremen": ["Werder Bremen", "Werder"], "Schalke 04": ["Schalke"],
+    "Paris SG": ["Paris Saint-Germain", "Paris St Germain", "PSG"], "Sporting CP": ["Sporting CP", "Sporting Lisbon"],
+}
+TRANSFER_RE = re.compile(r"\b(transfers?|sign(?:s|ed|ing|ings)?|bids?|loans?|release clause|contract|join(?:s|ed)?|medical|January window|summer window)\b", re.I)
+INJURY_RE = re.compile(r"\b(injur\w*|ruled out|sidelined|setback|surgery|hamstring|knock|doubtful|out for|fitness)\b", re.I)
+
+def _fold(s):
+    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+
+def _clean(s):
+    s = re.sub(r"<[^>]+>", " ", html.unescape(s or ""))
+    return re.sub(r"\s+", " ", s).strip()
+
+def parse_news(xml_text, source, now):
+    """RSS 2.0 items -> dicts. Skips video items and anything without a title, link or date."""
+    out = []
+    root = ET.fromstring(xml_text.strip())
+    for it in root.iter("item"):
+        def g(tag):
+            e = it.find(tag)
+            return (e.text or "").strip() if e is not None else ""
+        title, link, cat = _clean(g("title")), g("link"), g("category")
+        if not title or not re.match(r"https?://", link) or cat.lower() == "video":
+            continue
+        try:
+            dt = parsedate_to_datetime(g("pubDate"))
+            dt = dt.astimezone(datetime.timezone.utc).replace(tzinfo=None) if dt.tzinfo else dt
+        except Exception:
+            continue
+        if dt > now + datetime.timedelta(hours=1) or (now - dt).days > NEWS_MAX_AGE_DAYS:
+            continue
+        if "bbc." in link:
+            link = link.split("?")[0]
+        blurb = _clean(g("description"))
+        if len(blurb) > 160:
+            blurb = blurb[:157].rsplit(" ", 1)[0] + "..."
+        out.append({"title": title, "blurb": blurb, "url": link, "source": source, "time": dt.strftime("%Y-%m-%dT%H:%M:%SZ")})
+    return out
+
+def club_patterns(leagues):
+    pats = []
+    for lk, lg in leagues.items():
+        for club in (lg.get("codes") or {}):
+            forms = {_fold(f) for f in [club] + CLUB_ALIASES.get(club, []) if len(f) >= 3}
+            rx = re.compile(r"(?<![A-Za-z])(?:%s)(?![A-Za-z])" % "|".join(re.escape(f) for f in sorted(forms, key=len, reverse=True)))
+            pats.append((lk, club, rx))
+    return pats
+
+def tag_article(a, pats):
+    text = _fold(a["title"] + " " + a["blurb"])
+    leagues, clubs = [], []
+    for lk, club, rx in pats:
+        if rx.search(text):
+            if club not in clubs:
+                clubs.append(club)
+            if lk not in leagues:
+                leagues.append(lk)
+    for lk, words in LEAGUE_WORDS.items():
+        if lk not in leagues and any(w in text for w in words):
+            leagues.append(lk)
+    topics = [k for k, rx in (("transfer", TRANSFER_RE), ("injury", INJURY_RE)) if rx.search(text)]
+    a["leagues"], a["clubs"], a["topics"] = leagues, clubs[:3], topics
+    return a
+
+def build_news(get, leagues, now, say=print):
+    items = []
+    for source, url in NEWS_FEEDS:
+        try:
+            got = parse_news(get(url), source, now)
+            say("news %s: %d articles" % (source, len(got)))
+            items += got
+        except Exception as e:
+            say("news %s failed (%s: %s)" % (source, type(e).__name__, e))
+    seen, uniq = set(), []
+    for a in sorted(items, key=lambda x: x["time"], reverse=True):
+        k = (a["url"], re.sub(r"\W+", "", a["title"].lower()))
+        if a["url"] in seen or k[1] in seen:
+            continue
+        seen.add(a["url"]); seen.add(k[1]); uniq.append(a)
+    pats = club_patterns(leagues)
+    return [tag_article(a, pats) for a in uniq[:NEWS_KEEP]]
+
+def news_only(get=None, out_path="data.json", now=None):
+    """Refresh just the news in an existing data.json (the model data is left alone)."""
+    get = get or fetch_text
+    now = now or datetime.datetime.utcnow()
+    with open(out_path, encoding="utf-8") as f:
+        doc = json.load(f)
+    news = build_news(get, doc.get("leagues", {}), now)
+    if not news:
+        print("no news fetched, keeping the old news"); return
+    doc["news"], doc["news_asof"] = news, now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
+    print("wrote %d articles to %s" % (len(news), out_path))
+
 def season_codes(today):
     start = today.year if today.month >= 7 else today.year - 1
     return [(start, "%02d%02d" % (start % 100, (start + 1) % 100)), (start - 1, "%02d%02d" % ((start - 1) % 100, start % 100))]
@@ -195,9 +311,10 @@ def main(get=fetch_text, today=None, out_path="data.json"):
         print(m); log.append(m)
     try:
         with open(out_path, encoding="utf-8") as f:
-            old = json.load(f).get("leagues", {})
+            old_doc = json.load(f)
     except Exception:
-        old = {}
+        old_doc = {}
+    old = old_doc.get("leagues", {})
     try:
         fixtures = list(csv.DictReader(io.StringIO(get(BASE + "fixtures.csv"))))
         say("fixtures.csv: %d rows" % len(fixtures))
@@ -232,9 +349,21 @@ def main(get=fetch_text, today=None, out_path="data.json"):
         say("%s: %d matches, %d upcoming, season %s" % (C["name"], len(cur), len(result[key]["up"]), label))
     if not result:
         raise SystemExit("No league could be built, keeping the old data.json")
+    try:
+        news = build_news(get, result, today, say)
+    except Exception as e:
+        say("news failed (%s: %s)" % (type(e).__name__, e)); news = []
+    if news:
+        news_asof = today.strftime("%Y-%m-%dT%H:%M:%SZ")
+    else:
+        news, news_asof = old_doc.get("news", []), old_doc.get("news_asof", "")
+        say("news: kept the previous headlines")
     with open(out_path, "w", encoding="utf-8") as f:
-        json.dump({"asof": datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC"), "log": log, "leagues": result}, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump({"asof": datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC"), "log": log, "news_asof": news_asof, "news": news, "leagues": result}, f, ensure_ascii=False, separators=(",", ":"))
     print("wrote", out_path)
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == "news":
+        news_only()
+    else:
+        main()
