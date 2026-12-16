@@ -38,6 +38,13 @@ nav button{flex:1;background:none;border:0;color:var(--mu);font:600 10px system-
 <nav id="n" aria-label="Main"></nav>
 <script>
 let D=null,AS="",NEWS=[],NAS="";;
+/* Competition registry: [comp code, name, model-league key or ""]. Codes match private.af_comps in Supabase. */
+const EXT=[["EL","Europa League",""],["UECL","Conference League",""]];
+const EXL=[["SPL","Scottish Premiership","sc"],["BJL","Belgian Pro League","be"],["TSL","Turkish S\u00fcper Lig","tr"],["GSL","Greek Super League","gr"],["SSL","Swiss Super League","ch"],["ABL","Austrian Bundesliga","at"],["PEK","Ekstraklasa","po"],["BSA","Brazil S\u00e9rie A","br"],["ARG","Argentina Liga Profesional","ar"],["MLS","MLS","us"]];
+const EXO=[["FAC","FA Cup",""],["EFLC","EFL Cup",""],["UNL","Nations League",""],["WSL","Women\u2019s Super League",""],["SAU","Saudi Pro League",""],["LMX","Liga MX",""]];
+const EXC=EXT.concat(EXL,EXO),EXN={};EXC.forEach(x=>{EXN[x[0]]=x[1]});
+const KOFX={PL:"pl",PD:"sp",SA:"it",BL1:"de",FL1:"fr",DED:"nl",PPL:"pt",ELC:"en2"},CMPX={pl:"PL",sp:"PD",it:"SA",de:"BL1",fr:"FL1",nl:"DED",pt:"PPL",en2:"ELC"};
+function regComps(){EXC.forEach(x=>{if(x[2]&&LG[x[2]]){KOFX[x[0]]=x[2];CMPX[x[2]]=x[0]}})}
 let CODE={"Arsenal":"ARS","Aston Villa":"AVL","Bournemouth":"BOU","Brentford":"BRE","Brighton":"BHA","Chelsea":"CHE","Coventry":"COV","Crystal Palace":"CRY","Everton":"EVE","Fulham":"FUL","Hull":"HUL","Ipswich":"IPS","Leeds":"LEE","Liverpool":"LIV","Man City":"MCI","Man United":"MUN","Newcastle":"NEW","Nott'm Forest":"NFO","Sunderland":"SUN","Tottenham":"TOT"};
 const q=s=>String(s).replace(/'/g,"\u2019");
 const S={tab:"home",view:"up",open:null,team:null,sim:null,docs:[],db:null,uid:null,msg:""};
@@ -209,9 +216,9 @@ function render(){document.getElementById("n").innerHTML=TABS.map(t=>'<button da
 document.addEventListener("click",e=>{const lg=e.target.closest("[data-lg]"),ac=e.target.closest("[data-act]"),sm=e.target.closest("[data-sim]"),pr=e.target.closest("[data-p]"),tm=e.target.closest("[data-tm]"),t=e.target.closest("[data-t]"),o=e.target.closest("[data-o]"),v=e.target.closest("[data-v]");
  if(lg){switchLeague(lg.dataset.lg)}else if(ac){act(ac.dataset.act,ac.dataset.id)}else if(sm){S.sim={i:+sm.dataset.sim,ah:0,dh:0,aa:0,da:0,hf:1.16};S.tab="sim";window.scrollTo(0,0);render()}else if(pr){const i=S.sim.i,P={ha:{ah:-15},aa:{aa:-15},hd:{dh:-10},nh:{hf:1},r:{}};S.sim=Object.assign({i,ah:0,dh:0,aa:0,da:0,hf:1.16},P[pr.dataset.p]);render()}else if(tm){S.team=tm.dataset.tm;S.tab="team";window.scrollTo(0,0);render()}else if(t){S.tab=t.dataset.t;window.scrollTo(0,0);render()}else if(v){S.view=v.dataset.v;render()}else if(o){const k=o.dataset.o;S.open=S.open===k?null:k;render()}});
 document.addEventListener("input",e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k||!S.sim)return;S.sim[k]=+e.target.value;document.getElementById("v_"+k).textContent=k==="hf"?S.sim[k].toFixed(2):sg(S.sim[k])+"%";document.getElementById("simres").innerHTML=simRes()});
-async function init(){document.getElementById("v").innerHTML='<p class="s">Loading\u2026</p>';try{const r=await fetch("data.json?"+Date.now());if(!r.ok)throw new Error("data.json not found ("+r.status+")");const j=await r.json();LG=j.leagues;AS=j.asof||"";NEWS=j.news||[];NAS=j.news_asof||"";const ks=Object.keys(LG);K=LG[K]?K:ks[0];D=LG[K];CODE=D.codes;build();render()}catch(e){document.getElementById("v").innerHTML='<div class="note">Could not load data: '+esc2(e.message)+"</div>";return}sbInit()}/* FootIQ add-on: live scores, 1st/2nd/3rd fix, season label, old-data warning */
+async function init(){document.getElementById("v").innerHTML='<p class="s">Loading\u2026</p>';try{const r=await fetch("data.json?"+Date.now());if(!r.ok)throw new Error("data.json not found ("+r.status+")");const j=await r.json();LG=j.leagues;regComps();AS=j.asof||"";NEWS=j.news||[];NAS=j.news_asof||"";const ks=Object.keys(LG);K=LG[K]?K:ks[0];D=LG[K];CODE=D.codes;build();render()}catch(e){document.getElementById("v").innerHTML='<div class="note">Could not load data: '+esc2(e.message)+"</div>";return}sbInit()}/* FootIQ add-on: live scores, 1st/2nd/3rd fix, season label, old-data warning */
 (function(){
-const COMP={pl:"PL",sp:"PD",it:"SA",de:"BL1",fr:"FL1",nl:"DED",pt:"PPL",en2:"ELC"};
+const COMP=CMPX;
 const LIVE=s=>s==="IN_PLAY"||s==="PAUSED"||s==="EXTRA_TIME"||s==="PENALTY_SHOOTOUT";
 let LV=null,LVERR="",LVTRY=0,busy=false;
 const og=n=>{const a=n%100;return n+(a>=11&&a<=13?"th":["th","st","nd","rd"][n%10]||"th")};
@@ -294,8 +301,8 @@ const R1=render;render=function(){R1();try{post()}catch(e){}};
 setInterval(()=>{if(want()&&Date.now()-XTRY>=30000)load()},5000);
 document.addEventListener("visibilitychange",()=>{if(want()&&Date.now()-XTRY>=30000)load()});/* FootIQ add-on 3: Scores tab with day bar, all competitions, predictions where the model has them */
 (function(){
-const CO=[["CL","Champions League"],["PL","Premier League"],["PD","La Liga"],["SA","Serie A"],["FL1","Ligue 1"],["BL1","Bundesliga"],["ELC","Championship"],["DED","Eredivisie"],["PPL","Primeira Liga"]];
-const KOF={PL:"pl",PD:"sp",SA:"it",BL1:"de",FL1:"fr",DED:"nl",PPL:"pt",ELC:"en2"};
+const CO=[["CL","Champions League"]].concat(EXT.map(x=>[x[0],x[1]]),[["PL","Premier League"],["PD","La Liga"],["SA","Serie A"],["FL1","Ligue 1"],["BL1","Bundesliga"],["ELC","Championship"],["DED","Eredivisie"],["PPL","Primeira Liga"]],EXL.concat(EXO).map(x=>[x[0],x[1]]));
+const KOF=KOFX;
 const LIVE=s=>s==="IN_PLAY"||s==="PAUSED"||s==="EXTRA_TIME"||s==="PENALTY_SHOOTOUT";
 let SD=0;const SC={};const NL_FIX={"FC Groningen":"Groningen","Willem II Tilburg":"Willem II","SBV Excelsior":"Excelsior","Telstar 1963":"Telstar","SC Cambuur-Leeuwarden":"Cambuur","SC Heerenveen":"Heerenveen","Feyenoord Rotterdam":"Feyenoord","AFC Ajax":"Ajax","FC Utrecht":"Utrecht","FC Twente":"Twente","FC Volendam":"Volendam","Heracles Almelo":"Heracles","RKC Waalwijk":"RKC Waalwijk","CS Marítimo":"Marítimo","FC Porto":"Porto","SL Benfica":"Benfica","SC Braga":"Braga","FC Arouca":"Arouca","FC Famalicão":"Famalicão","Moreirense FC":"Moreirense","Rio Ave FC":"Rio Ave","CD Santa Clara":"Santa Clara","GD Estoril Praia":"Estoril","CF Estrela da Amadora":"Estrela Amadora","FC Alverca":"Alverca","Académico de Viseu FC":"Academico Viseu","Wolverhampton Wanderers":"Wolverhampton","West Ham United":"West Ham","Bolton Wanderers":"Bolton","Lincoln City":"Lincoln"};
 const cl=x=>{const o=String(x||"");if(o==="Paris FC")return o;const s=o.replace(/ (FC|AFC|CF)$/,"");return NL_FIX[s]||NL_FIX[o]||s};
@@ -321,10 +328,10 @@ if(!c||!c.rows)h=c&&c.err?'<div class="note">Scores unavailable ('+esc2(c.err)+"
 else{if(!c.rows.length)h='<div class="note">No matches in these competitions on this day.</div>';
 else CO.forEach(co=>{const rs=c.rows.filter(r=>r.comp===co[0]);if(!rs.length)return;const n=rs.filter(r=>LIVE(r.status)).length;h+=hd(co[1],n?n+" in play":rs.length+(rs.length>1?" matches":" match"))+card(rs.map(row).join(""))});
 const mx=Math.max.apply(null,c.rows.map(r=>Date.parse(r.updated_at)).filter(x=>x>0));
-h+='<div class="s" style="margin-top:8px">'+(mx>0?"Feed updated "+ago(Date.now()-mx)+(c.err?" \u00b7 could not refresh just now":"")+". ":"")+"Free feed: scores can run about 5 minutes behind. Kick-off times are in your local time.</div>"}
+h+='<div class="s" style="margin-top:8px">'+(mx>0?"Feed updated "+ago(Date.now()-mx)+(c.err?" \u00b7 could not refresh just now":"")+". ":"")+"Most competitions refresh about every minute; the free feed for the top leagues can run about 5 minutes behind. Kick-off times are in your local time.</div>"}
 el.innerHTML=h}
 async function load(o){const c=SC[o]||(SC[o]={rows:null,t:0,err:"",busy:false});if(c.busy)return;c.busy=true;c.t=Date.now();const ac=new AbortController(),to=setTimeout(()=>ac.abort(),8000);
-try{const r=await fetch(SB.url+"/rest/v1/live_board?select=comp,utc_date,status,home,away,home_goals,away_goals,updated_at&utc_date=gte."+encodeURIComponent(dayStart(o).toISOString())+"&utc_date=lt."+encodeURIComponent(dayStart(o+1).toISOString())+"&order=utc_date.asc&limit=300",{headers:{apikey:SB.key},signal:ac.signal});
+try{const r=await fetch(SB.url+"/rest/v1/live_board?select=comp,utc_date,status,home,away,home_goals,away_goals,updated_at&utc_date=gte."+encodeURIComponent(dayStart(o).toISOString())+"&utc_date=lt."+encodeURIComponent(dayStart(o+1).toISOString())+"&order=utc_date.asc&limit=600",{headers:{apikey:SB.key},signal:ac.signal});
 if(!r.ok)throw new Error("HTTP "+r.status);const j=await r.json();if(!Array.isArray(j))throw new Error("bad data");c.rows=j;c.err=""}
 catch(e){c.err=e&&e.name==="AbortError"?"timed out":String(e&&e.message||e)}
 clearTimeout(to);c.busy=false;if(S.tab==="scores"&&o===SD)paint()}
@@ -344,8 +351,8 @@ document.addEventListener("visibilitychange",()=>{if(S.tab==="scores"&&document.
 })();
 /* FootIQ add-on 4: match page (Overview and What if) opened by tapping a match on the Scores tab */
 (function(){
-const KOF={PL:"pl",PD:"sp",SA:"it",BL1:"de",FL1:"fr",DED:"nl",PPL:"pt",ELC:"en2"};
-const CN={CL:"Champions League",PL:"Premier League",PD:"La Liga",SA:"Serie A",BL1:"Bundesliga",FL1:"Ligue 1",ELC:"Championship",DED:"Eredivisie",PPL:"Primeira Liga"};
+const KOF=KOFX;
+const CN=Object.assign({CL:"Champions League",PL:"Premier League",PD:"La Liga",SA:"Serie A",BL1:"Bundesliga",FL1:"Ligue 1",ELC:"Championship",DED:"Eredivisie",PPL:"Primeira Liga"},EXN);
 const LIVE=s=>s==="IN_PLAY"||s==="PAUSED"||s==="EXTRA_TIME"||s==="PENALTY_SHOOTOUT";
 const og=n=>{const a=n%100;return n+(a>=11&&a<=13?"th":["th","st","nd","rd"][n%10]||"th")};
 const dn=(c,x)=>{x=String(x||"");return c==="CL"?x.replace(/ (FC|AFC|CF)$/,""):x};
@@ -389,8 +396,8 @@ setInterval(()=>{if(S.tab==="match"&&document.visibilityState==="visible"&&Date.
 })();
 /* FootIQ step A: tappable matches everywhere, Table inside the match page, league table link, refresh and Back button */
 (function(){
-const KOF={PL:"pl",PD:"sp",SA:"it",BL1:"de",FL1:"fr",DED:"nl",PPL:"pt",ELC:"en2"};
-const CMP={pl:"PL",sp:"PD",it:"SA",de:"BL1",fr:"FL1",nl:"DED",pt:"PPL",en2:"ELC"};
+const KOF=KOFX;
+const CMP=CMPX;
 const ti=TABS.findIndex(t=>t[0]==="table");if(ti>=0)TABS.splice(ti,1);
 let stack=[],last="",pop=false,started=false,armed=0;
 const snap=()=>({tab:S.tab,view:S.view,team:S.team,K:K,mt:S.mt||null,mf:S.mf||"",tbf:S.tbFrom||""});
@@ -433,7 +440,7 @@ if(typeof s.fiq==="number"&&stack[s.fiq-1]){stack=stack.slice(0,s.fiq);restore(s
 })();
 /* FootIQ step B: season stats bars, head-to-head, new What if presets, swipe between days on Scores */
 (function(){
-const KOF={PL:"pl",PD:"sp",SA:"it",BL1:"de",FL1:"fr",DED:"nl",PPL:"pt",ELC:"en2"};
+const KOF=KOFX;
 const P2={da:{da:-10},bh:{hf:1.25}};
 const PS={ha:{ah:-15},aa:{aa:-15},hd:{dh:-10},nh:{hf:1},r:{},da:{da:-10},bh:{hf:1.25}};
 function gpg(L,t){let g=0,f=0,a=0;L.res.forEach(r=>{if(r[1]===t){g++;f+=r[3];a+=r[4]}else if(r[2]===t){g++;f+=r[4];a+=r[3]}});return g?[f/g,a/g]:[0,0]}
@@ -462,7 +469,7 @@ const on=document.querySelector("[data-sd].on");if(!on)return;const n=document.q
 })();
 /* FootIQ step C: favourite teams (star) pinned on Home and Scores, and the old model checks collapsed on Model */
 (function(){
-const CMP={pl:"PL",sp:"PD",it:"SA",de:"BL1",fr:"FL1",nl:"DED",pt:"PPL",en2:"ELC"};
+const CMP=CMPX;
 const norm=x=>{x=String(x||"");return x==="Paris FC"?x:x.replace(/ (FC|AFC|CF)$/,"")};
 const get=()=>{try{return JSON.parse(localStorage.getItem("fiq_fav")||"[]")}catch(e){return[]}};
 const put=a=>{try{localStorage.setItem("fiq_fav",JSON.stringify(a))}catch(e){}};
