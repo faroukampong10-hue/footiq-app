@@ -41,6 +41,36 @@ LEAGUES = {
    codes={"Birmingham City":"BIR","Blackburn Rovers":"BLB","Bristol City":"BRI","Burnley":"BUR","Cardiff City":"CAR","Charlton Athletic":"CHA","Derby County":"DER","Leicester City":"LEI","Luton Town":"LUT","Middlesbrough":"MID","Millwall":"MIL","Norwich City":"NOR","Oxford United":"OXF","Plymouth Argyle":"PLY","Portsmouth":"POR","Preston North End":"PNE","Queens Park Rangers":"QPR","Sheffield United":"SHU","Sheffield Wednesday":"SHW","Southampton":"SOU","Stockport County":"STK","Stoke City":"STO","Swansea City":"SWA","Watford":"WAT","West Bromwich Albion":"WBA","Wolverhampton":"WOL","Wrexham":"WRX"},
    histTitle="Check on Championship",
    histNote="Championship was added later, so there is only the check on this season so far. The settings were tuned on Premier League data and use the 24-club, 46-game format with last season's goal level. The relegation chance counts the bottom three. Treat this as a small sample."),
+ "sc": dict(name="Scottish Premiership", f="SC0", src="main", ng=0, prom=0, nrel=1, seed=29, lmode="prev", season=False, nm={}, codes={},
+   histTitle="Check on the Scottish Premiership",
+   histNote="Added later, so there is only the check on this season so far. The settings were tuned on Premier League data. The league splits into two groups after 33 games, so the season predictor is switched off here; the match predictions are not affected."),
+ "be": dict(name="Belgian Pro League", f="B1", src="main", ng=0, prom=0, nrel=2, seed=31, lmode="prev", season=True, nm={}, codes={},
+   histTitle="Check on the Belgian Pro League",
+   histNote="Added later, so there is only the check on this season so far. The settings were tuned on Premier League data. The season predictor assumes the single 18-club table in use this season and counts the bottom two as relegated."),
+ "tr": dict(name="Turkish S\u00fcper Lig", f="T1", src="main", ng=0, prom=0, nrel=3, seed=37, lmode="prev", season=True, nm={}, codes={},
+   histTitle="Check on the S\u00fcper Lig",
+   histNote="Added later, so there is only the check on this season so far. The settings were tuned on Premier League data. The relegation chance counts the bottom three."),
+ "gr": dict(name="Greek Super League", f="G1", src="main", ng=0, prom=0, nrel=0, seed=41, lmode="prev", season=False, nm={}, codes={},
+   histTitle="Check on the Greek Super League",
+   histNote="Added later, so there is only the check on this season so far. The settings were tuned on Premier League data. The league splits into play-off groups, so the season predictor is switched off here; the match predictions are not affected."),
+ "ch": dict(name="Swiss Super League", f="SWZ", src="new", ng=0, prom=0, nrel=0, seed=43, lmode="prev", season=False, country="Switzerland", nm={}, codes={},
+   histTitle="Check on the Swiss Super League",
+   histNote="Added later, so there is only the check on this season so far. This league\u2019s data has no shots, so the model uses goals only, and the market it is compared with is the closing-odds average. The league splits into two groups, so the season predictor is switched off."),
+ "at": dict(name="Austrian Bundesliga", f="AUT", src="new", ng=0, prom=0, nrel=0, seed=47, lmode="prev", season=False, country="Austria", nm={}, codes={},
+   histTitle="Check on the Austrian Bundesliga",
+   histNote="Added later, so there is only the check on this season so far. This league\u2019s data has no shots, so the model uses goals only, and the market it is compared with is the closing-odds average. The league splits into two groups, so the season predictor is switched off."),
+ "po": dict(name="Ekstraklasa", f="POL", src="new", ng=0, prom=0, nrel=3, seed=53, lmode="prev", season=True, country="Poland", nm={}, codes={},
+   histTitle="Check on the Ekstraklasa",
+   histNote="Added later, so there is only the check on this season so far. This league\u2019s data has no shots, so the model uses goals only, and the market it is compared with is the closing-odds average. The relegation chance counts the bottom three."),
+ "br": dict(name="Brazil S\u00e9rie A", f="BRA", src="new", ng=0, prom=0, nrel=4, seed=59, lmode="prev", season=True, cal=True, country="Brazil", nm={}, codes={},
+   histTitle="Check on Brazil S\u00e9rie A",
+   histNote="A calendar-year league: it appears when the season starts and hides after it ends. This league\u2019s data has no shots, so the model uses goals only, and the market it is compared with is the closing-odds average. The relegation chance counts the bottom four."),
+ "ar": dict(name="Argentina Liga Profesional", f="ARG", src="new", ng=0, prom=0, nrel=0, seed=61, lmode="prev", season=False, cal=True, country="Argentina", nm={}, codes={},
+   histTitle="Check on the Argentine league",
+   histNote="A calendar-year league: it appears when the season starts and hides after it ends. This league\u2019s data has no shots, so the model uses goals only, and the market it is compared with is the closing-odds average. The season is played in groups with a knockout phase, so the season predictor is switched off."),
+ "us": dict(name="MLS", f="USA", src="new", ng=0, prom=0, nrel=0, seed=67, lmode="prev", season=False, cal=True, country="USA", nm={}, codes={},
+   histTitle="Check on MLS",
+   histNote="A calendar-year league: it appears when the season starts and hides after it ends. This league\u2019s data has no shots, so the model uses goals only, and the market it is compared with is the closing-odds average. Two conferences and playoffs mean the season predictor is switched off."),
 }
 P = dict(w=0.6, c=0.16, k=8, hf=1.16, db=0.16)   # frozen model settings
 
@@ -78,6 +108,47 @@ def parse(text):
         r["_d"] = dt; out.append(r)
     out.sort(key=lambda r: r["_d"]); return out
 
+def _num(r, k):
+    try:
+        return float(r[k])
+    except (KeyError, ValueError, TypeError):
+        return None
+
+def _odds_ok(r):
+    v = [_num(r, k) for k in ("AvgH", "AvgD", "AvgA")]
+    return None not in v and min(v) > 1.0
+
+NEW_BASE = BASE + "new/"
+
+def parse_new(text, season):
+    """football-data.co.uk /new/ files: one file, all seasons, closing odds only, no shots. Mapped to the main-file column names."""
+    out = []
+    for r in csv.DictReader(io.StringIO(text)):
+        if (r.get("Season") or "").strip() != season or not r.get("Home") or (r.get("HG") or "") == "":
+            continue
+        dt = None
+        for f in ("%d/%m/%Y", "%d/%m/%y"):
+            try:
+                dt = datetime.datetime.strptime(r["Date"], f); break
+            except Exception:
+                pass
+        if dt is None:
+            continue
+        row = {"HomeTeam": r["Home"].strip(), "AwayTeam": r["Away"].strip(), "FTHG": r["HG"], "FTAG": r["AG"], "Date": r["Date"], "_d": dt}
+        for k in "HDA":
+            row["Avg" + k] = r.get("AvgC" + k) or r.get("Avg" + k) or ""
+        out.append(row)
+    out.sort(key=lambda r: r["_d"]); return out
+
+def new_fixtures(text, C):
+    out = []
+    for r in csv.DictReader(io.StringIO(text)):
+        if (r.get("Country") or "").strip().lower() != C["country"].lower():
+            continue
+        out.append({"Div": C["f"], "HomeTeam": (r.get("Home") or "").strip(), "AwayTeam": (r.get("Away") or "").strip(), "Date": r.get("Date", ""),
+                    "Time": r.get("Time", ""), "AvgH": r.get("AvgH", ""), "AvgD": r.get("AvgD", ""), "AvgA": r.get("AvgA", "")})
+    return out
+
 def points(rows):
     pts = defaultdict(int)
     for r in rows:
@@ -103,7 +174,9 @@ def hda(lh, la):
 
 def eff(r, side, w):
     g = float(r["FTHG" if side == "H" else "FTAG"])
-    s = float(r["HS" if side == "H" else "AS"]); sot = float(r["HST" if side == "H" else "AST"])
+    s = _num(r, "HS" if side == "H" else "AS"); sot = _num(r, "HST" if side == "H" else "AST")
+    if s is None or sot is None:
+        return g
     return w * g + (1 - w) * (0.30 * sot + 0.04 * max(s - sot, 0))
 
 def mk3(h, d, a):
@@ -111,7 +184,8 @@ def mk3(h, d, a):
 
 def build(key, cur, prev, fixtures):
     C = LEAGUES[key]; nm = lambda t: C["nm"].get(t, t)
-    prior = points(prev); ng = C["ng"]; promoted_pts = C["prom"]
+    cur = [r for r in cur if _odds_ok(r)]
+    prior = points(prev); ng = C["ng"] or (2.0 * len(prev) / len(prior)); promoted_pts = C["prom"] or round(0.868 * ng, 1)
     L = (sum(int(r["FTHG"]) + int(r["FTAG"]) for r in prev) / (2 * len(prev))) if C["lmode"] == "prev" else 1.35
     mean = sum(prior.values()) / len(prior)
     z = lambda t: ((prior.get(t, promoted_pts) / ng) - (mean / ng)) / 0.40
@@ -136,14 +210,16 @@ def build(key, cur, prev, fixtures):
         for t, fo, ag in ((h, eh, ea), (a, ea, eh)):
             s = st[t]; s[0] += fo; s[1] += ag; s[2] += 1
         for t, s_, sot, c in ((h, "HS", "HST", "HC"), (a, "AS", "AST", "AC")):
-            x = sh[t]; x[0] += int(r[s_]); x[1] += int(r[sot]); x[2] += int(r[c]); x[3] += 1
+            v = [_num(r, s_), _num(r, sot), _num(r, c)]
+            if None not in v:
+                x = sh[t]; x[0] += v[0]; x[1] += v[1]; x[2] += v[2]; x[3] += 1
         for t, gf, ga in ((h, hg, ag_), (a, ag_, hg)):
             x = tab[t]; x[4] += gf; x[5] += ga; x[6] += 3 if gf > ga else 1 if gf == ga else 0
     n = len(cur)
     rec = dict(n=n, ml=round(mll / n, 3), kl=round(kll / n, 3), ma=round(100 * ma / n, 1), ka=round(100 * ka / n, 1))
     teams = sorted(st)
-    ts = {nm(t): [round(sh[t][0] / sh[t][3], 1), round(sh[t][1] / sh[t][3], 1), round(sh[t][2] / sh[t][3], 1),
-                  round(rate(t)[0] / L * 100), round(L / rate(t)[1] * 100)] for t in teams}
+    ts = {nm(t): ([round(sh[t][0] / sh[t][3], 1), round(sh[t][1] / sh[t][3], 1), round(sh[t][2] / sh[t][3], 1)] if sh[t][3] else [None, None, None])
+                 + [round(rate(t)[0] / L * 100), round(L / rate(t)[1] * 100)] for t in teams}
     played = {(r["HomeTeam"], r["AwayTeam"]) for r in cur}
     up = []
     for x in fixtures:
@@ -161,7 +237,7 @@ def build(key, cur, prev, fixtures):
         up.append(row)
     up.sort(key=lambda u: (u[0], u[1]))
     probs = {(h, a): predict(h, a)[0] for h in teams for a in teams if h != a and (h, a) not in played}
-    random.seed(C["seed"]); N = 4000; cnt = {t: [0, 0, 0, 0] for t in teams}
+    random.seed(C["seed"]); N = 4000 if C.get("season", True) else 0; cnt = {t: [0, 0, 0, 0] for t in teams}
     for _ in range(N):
         pts = {t: tab[t][6] for t in teams}
         for (h, a), p in probs.items():
@@ -174,7 +250,7 @@ def build(key, cur, prev, fixtures):
         for t in o[:4]: cnt[t][1] += 1
         for t in o[-C["nrel"]:]: cnt[t][2] += 1
         for t in teams: cnt[t][3] += pts[t]
-    sim = {nm(t): [round(100 * c[0] / N, 1), round(100 * c[1] / N, 1), round(100 * c[2] / N, 1), int(c[3] / N)] for t, c in cnt.items()}
+    sim = {nm(t): [round(100 * c[0] / N, 1), round(100 * c[1] / N, 1), round(100 * c[2] / N, 1), int(c[3] / N)] for t, c in cnt.items()} if N else {}
     res = [[r["_d"].strftime("%Y-%m-%d"), nm(r["HomeTeam"]), nm(r["AwayTeam"]), int(r["FTHG"]), int(r["FTAG"])] for r in cur]
     gps = [sum(1 for r in cur if t in (r["HomeTeam"], r["AwayTeam"])) for t in teams]
     codes = dict(C["codes"])
@@ -184,7 +260,7 @@ def build(key, cur, prev, fixtures):
     promoted = sorted(nm(t) for t in teams if t not in prior)
     return dict(name=C["name"], mw=("Next round \u00b7 times GMT" if up else "Next round not listed yet"), gp=(str(min(gps)) if min(gps) == max(gps) else "%d\u2013%d" % (min(gps), max(gps))),
                 nrel=C["nrel"], promoted=promoted, hist=hist, histTitle=C["histTitle"], histNote=C["histNote"],
-                mr=mr, ts=ts, res=res, up=up, sim=sim, rec=rec, codes=codes)
+                mr=mr, ts=ts, res=res, up=up, sim=sim, rec=rec, codes=codes, season=bool(N))
 
 # ---------------------------------------------------------------- news (free RSS feeds)
 NEWS_FEEDS = [("Sky Sports", "https://www.skysports.com/rss/11095"),
@@ -192,7 +268,9 @@ NEWS_FEEDS = [("Sky Sports", "https://www.skysports.com/rss/11095"),
 NEWS_KEEP = 30          # articles saved into data.json
 NEWS_MAX_AGE_DAYS = 10  # older items are dropped
 LEAGUE_WORDS = {"pl": ["Premier League"], "sp": ["La Liga", "LaLiga"], "it": ["Serie A"], "de": ["Bundesliga"],
-                "fr": ["Ligue 1"], "nl": ["Eredivisie"], "pt": ["Primeira Liga"], "en2": ["Championship"]}
+                "fr": ["Ligue 1"], "nl": ["Eredivisie"], "pt": ["Primeira Liga"], "en2": ["Championship"],
+                "sc": ["Scottish Premiership"], "be": ["Pro League"], "tr": ["Super Lig"], "gr": ["Greek Super League"], "ch": ["Swiss Super League"],
+                "at": ["Austrian Bundesliga"], "po": ["Ekstraklasa"], "br": ["Brasileirao"], "ar": ["Liga Profesional"], "us": ["MLS", "Major League Soccer"]}
 # names as written in articles, for clubs whose name in data.json is short or different
 CLUB_ALIASES = {
     "Man United": ["Manchester United", "Man Utd", "Man United"], "Man City": ["Manchester City", "Man City"],
@@ -320,33 +398,48 @@ def main(get=fetch_text, today=None, out_path="data.json"):
         say("fixtures.csv: %d rows" % len(fixtures))
     except Exception as e:
         say("fixtures.csv not available: %s" % e); fixtures = []
+    try:
+        nfix_text = get(BASE + "new_league_fixtures.csv")
+    except Exception as e:
+        say("new_league_fixtures.csv not available: %s" % e); nfix_text = ""
     (s0, c0), (s1, c1) = season_codes(today)
     label = "%d/%02d" % (s0, (s0 + 1) % 100)
     result = {}
     for key, C in LEAGUES.items():
-        cur = None
+        cur = None; fx = fixtures
         try:
-            cur = parse(get("%smmz4281/%s/%s.csv" % (BASE, c0, C["f"])))
-            prev = parse(get("%smmz4281/%s/%s.csv" % (BASE, c1, C["f"])))
+            if C.get("src") == "new":
+                txt = get(NEW_BASE + C["f"] + ".csv")
+                cs, ps = (str(today.year), str(today.year - 1)) if C.get("cal") else ("%d/%d" % (s0, s0 + 1), "%d/%d" % (s1, s1 + 1))
+                cur, prev = parse_new(txt, cs), parse_new(txt, ps)
+                fx = new_fixtures(nfix_text, C) if nfix_text else []
+            else:
+                cur = parse("%s" % get("%smmz4281/%s/%s.csv" % (BASE, c0, C["f"])))
+                prev = parse(get("%smmz4281/%s/%s.csv" % (BASE, c1, C["f"])))
         except Exception as e:
             say("%s: download failed (%s)" % (C["name"], e)); cur = None
+        if cur is not None and C.get("cal"):
+            # summer leagues: hidden in the off-season, shown once every club has played and until 14 days after the last match
+            tc = {r["HomeTeam"] for r in cur} | {r["AwayTeam"] for r in cur}
+            if not cur or (today - cur[-1]["_d"]).days > 14 or len(cur) < 10 or len(tc) < 0.85 * len(points(prev)):
+                say("%s: off-season or not under way yet, hidden" % C["name"]); continue
         if not cur or len(cur) < 10:
             if cur is not None:
                 say("%s: only %d matches in the %s file, too early to model" % (C["name"], len(cur), label))
-            if key in old:
+            if key in old and not (C.get("cal") and old[key].get("res") and (today - datetime.datetime.strptime(old[key]["res"][-1][0], "%Y-%m-%d")).days > 14):
                 result[key] = old[key]; say("%s: kept the previous data" % C["name"])
             else:
                 say("%s: skipped" % C["name"])
             continue
         try:
-            result[key] = build(key, cur, prev, fixtures)
+            result[key] = build(key, cur, prev, fx)
         except Exception as e:
             say("%s: model failed (%s: %s)" % (C["name"], type(e).__name__, e))
             if key in old:
                 result[key] = old[key]; say("%s: kept the previous data" % C["name"])
             continue
-        result[key]["season"] = label
-        say("%s: %d matches, %d upcoming, season %s" % (C["name"], len(cur), len(result[key]["up"]), label))
+        result[key]["season"] = str(today.year) if C.get("cal") else label
+        say("%s: %d matches, %d upcoming, season %s" % (C["name"], len(cur), len(result[key]["up"]), result[key]["season"]))
     if not result:
         raise SystemExit("No league could be built, keeping the old data.json")
     try:
