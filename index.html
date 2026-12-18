@@ -85,8 +85,8 @@ function detail(m){const h=T[m[2]],a=T[m[3]];loadTeamNews(m);
  +'<div class="kv"><b>'+h.pos+"th \u00b7 "+h.Pts+' pts</b><span class="s">Position</span><b>'+a.pos+"th \u00b7 "+a.Pts+" pts</b></div>"
  +mkt(m)+intel(m)+'<button data-sim="'+D.up.indexOf(m)+'" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1px solid var(--ac);background:none;color:var(--ac);font:700 13px system-ui;min-height:44px">Try a scenario \u203a</button><div class="note">'+(m[9]!=null?"Market means the bookmaker average with the margin removed. ":"Bookmaker odds arrive when the fixtures file updates. ")+"The model uses results and shots only, not injuries or lineups.</div></div>"}
 const teamNewsCache=new Map();
-function teamNewsId(m){return "teamnews-"+D.up.indexOf(m)}
-function teamNews(m){return card('<div id="'+teamNewsId(m)+'" class="s">Checking verified team news and lineup status…</div>')}
+function teamNewsId(m){return "teamnews-"+K+"-"+D.up.indexOf(m)}
+function teamNews(m){const id=teamNewsId(m),cached=teamNewsCache.get(id);const body=cached&&cached!=="loading"&&cached!=="error"&&cached!=="no-fixture"?cached:cached==="error"?"Team news could not be loaded. Please check again later.":cached==="no-fixture"?"Team news is not available for this fixture yet.":"Checking verified team news and lineup status…";return card('<div id="'+id+'" class="'+(cached&&cached!=="loading"&&cached!=="error"&&cached!=="no-fixture"?"":"s")+'">'+body+'</div>')}
 async function loadTeamNews(m){
  const id=teamNewsId(m);if(teamNewsCache.has(id))return;
  teamNewsCache.set(id,"loading");
