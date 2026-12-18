@@ -199,22 +199,36 @@ def build(key, cur, prev, fixtures):
         p = list(hda(lh, la)); p[1] *= 1 + P["db"]; s = sum(p)
         return [x / s for x in p], lh, la
     mr = []; mll = kll = ma = ka = 0
-    for r in cur:
-        h, a = r["HomeTeam"], r["AwayTeam"]; p, _, _ = predict(h, a)
-        hg, ag_ = int(r["FTHG"]), int(r["FTAG"]); o = "H" if hg > ag_ else "D" if hg == ag_ else "A"; i = {"H": 0, "D": 1, "A": 2}[o]
-        m = mk3(float(r["AvgH"]), float(r["AvgD"]), float(r["AvgA"]))
-        mr.append([round(p[0] * 100, 1), round(p[1] * 100, 1), round(p[2] * 100, 1), round(m[0] * 100, 1), round(m[1] * 100, 1), round(m[2] * 100, 1), o])
-        mll += -math.log(p[i]); kll += -math.log(m[i])
-        ma += (max(range(3), key=lambda j: p[j]) == i); ka += (max(range(3), key=lambda j: m[j]) == i)
-        eh, ea = eff(r, "H", P["w"]), eff(r, "A", P["w"])
-        for t, fo, ag in ((h, eh, ea), (a, ea, eh)):
-            s = st[t]; s[0] += fo; s[1] += ag; s[2] += 1
-        for t, s_, sot, c in ((h, "HS", "HST", "HC"), (a, "AS", "AST", "AC")):
-            v = [_num(r, s_), _num(r, sot), _num(r, c)]
-            if None not in v:
-                x = sh[t]; x[0] += v[0]; x[1] += v[1]; x[2] += v[2]; x[3] += 1
-        for t, gf, ga in ((h, hg, ag_), (a, ag_, hg)):
-            x = tab[t]; x[4] += gf; x[5] += ga; x[6] += 3 if gf > ga else 1 if gf == ga else 0
+    # Predict every match on a date from the same pre-date team state.
+    # Only after all predictions for that date are recorded do results update ratings.
+    pos = 0
+    while pos < len(cur):
+        day = cur[pos]["_d"].date()
+        end = pos
+        while end < len(cur) and cur[end]["_d"].date() == day:
+            end += 1
+        batch = cur[pos:end]
+        for r in batch:
+            h, a = r["HomeTeam"], r["AwayTeam"]; p, _, _ = predict(h, a)
+            hg, ag_ = int(r["FTHG"]), int(r["FTAG"]); o = "H" if hg > ag_ else "D" if hg == ag_ else "A"; i = {"H": 0, "D": 1, "A": 2}[o]
+            m = mk3(float(r["AvgH"]), float(r["AvgD"]), float(r["AvgA"]))
+            mr.append([round(p[0] * 100, 1), round(p[1] * 100, 1), round(p[2] * 100, 1), round(m[0] * 100, 1), round(m[1] * 100, 1), round(m[2] * 100, 1), o])
+            mll += -math.log(p[i]); kll += -math.log(m[i])
+            ma += (max(range(3), key=lambda j: p[j]) == i); ka += (max(range(3), key=lambda j: m[j]) == i)
+        # Batch update: no result from this date can influence another match on the same date.
+        for r in batch:
+            h, a = r["HomeTeam"], r["AwayTeam"]
+            hg, ag_ = int(r["FTHG"]), int(r["FTAG"])
+            eh, ea = eff(r, "H", P["w"]), eff(r, "A", P["w"])
+            for t, fo, ag in ((h, eh, ea), (a, ea, eh)):
+                s = st[t]; s[0] += fo; s[1] += ag; s[2] += 1
+            for t, s_, sot, c in ((h, "HS", "HST", "HC"), (a, "AS", "AST", "AC")):
+                v = [_num(r, s_), _num(r, sot), _num(r, c)]
+                if None not in v:
+                    x = sh[t]; x[0] += v[0]; x[1] += v[1]; x[2] += v[2]; x[3] += 1
+            for t, gf, ga in ((h, hg, ag_), (a, ag_, hg)):
+                x = tab[t]; x[4] += gf; x[5] += ga; x[6] += 3 if gf > ga else 1 if gf == ga else 0
+        pos = end
     n = len(cur)
     rec = dict(n=n, ml=round(mll / n, 3), kl=round(kll / n, 3), ma=round(100 * ma / n, 1), ka=round(100 * ka / n, 1))
     teams = sorted(st)
