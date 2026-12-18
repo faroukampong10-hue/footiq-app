@@ -379,7 +379,7 @@ return'<div class="row" data-mt="'+esc2([m.comp,m.home,m.away,m.utc_date,m.statu
 function dayBar(){return'<div class="chips" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">'+[-2,-1,0,1,2,3,4,5,6,7].map(o=>'<button data-sd="'+o+'" class="'+(o===SD?"on":"")+'" style="flex:none;white-space:nowrap">'+dayLabel(o)+"</button>").join("")+"</div>"}
 const alOn=()=>{try{return localStorage.getItem("fiq_alerts")!=="0"}catch(e){return true}};
 const phoneNeed=()=>{try{return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&Notification.permission!=="granted"}catch(e){return false}};
-const ctl=n=>'<div class="chips" style="margin-top:6px"><button data-lv class="'+(LVON?"on":"")+'">\u25cf Live now'+(n?" ("+n+")":"")+'</button><button data-al class="'+(alOn()?"on":"")+'">'+(alOn()?(phoneNeed()?"\ud83d\udd14 Get phone alerts":"\ud83d\udd14 Goal alerts on"):"\ud83d\udd15 Goal alerts off")+"</button></div>";
+const ctl=n=>'<div class="chips" style="margin-top:6px"><button data-lnow class="'+(LVON?"on":"")+'">\u25cf Live now'+(n?" ("+n+")":"")+'</button><button data-al class="'+(alOn()?"on":"")+'">'+(alOn()?(phoneNeed()?"\ud83d\udd14 Get phone alerts":"\ud83d\udd14 Goal alerts on"):"\ud83d\udd15 Goal alerts off")+"</button><button data-alset>\u2699 Alert settings</button></div>";
 window.__sc={LIVE:LIVE,cl:cl,day0:()=>{SD=0}};window.__phoneNeed=phoneNeed;window.__lvTog=()=>{LVON=!LVON;paint()};window.__paint=()=>paint();
 function paint(){const el=document.getElementById("sc");if(!el)return;const c=SC[SD];let h="";
 if(!c||!c.rows)h=c&&c.err?'<div class="note">Scores unavailable ('+esc2(c.err)+"). Trying again shortly.</div>":'<div class="s" style="margin-top:12px">Loading scores\u2026</div>';
@@ -791,6 +791,7 @@ document.addEventListener("click",e=>{const n=e.target.closest("[data-nf]"),s=e.
 const norm=x=>{x=String(x||"");return x==="Paris FC"?x:x.replace(/ (FC|AFC|CF)$/,"")};
 const favs=()=>{try{return JSON.parse(localStorage.getItem("fiq_fav")||"[]")}catch(e){return[]}};
 const alOn=()=>{try{return localStorage.getItem("fiq_alerts")!=="0"}catch(e){return true}};
+const ALL=["goal","ko","ft"];const kinds=()=>{try{const k=JSON.parse(localStorage.getItem("fiq_kinds")||"null");return Array.isArray(k)?k.filter(x=>ALL.indexOf(x)>=0):ALL.slice()}catch(e){return ALL.slice()}};
 const LIVE=s=>window.__sc.LIVE(s),cl=x=>window.__sc.cl(x);
 let seen=null,last=0,box=null,tmr=0;
 const b64=s=>{const p="=".repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(Array.from(r).map(c=>c.charCodeAt(0)))};
@@ -799,7 +800,21 @@ async function pushSync(create){try{if(!canPush())return"unsupported";if(Notific
 if(Notification.permission==="default"){const p=await Notification.requestPermission();if(p!=="granted")return"denied"}
 const reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
 if(!sub){if(!create)return"off";const j=await (await fetch(SB.url+"/functions/v1/push-send?vapid=1")).json();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(j.key)})}
-const k=sub.toJSON().keys;const r=await fetch(SB.url+"/rest/v1/rpc/register_push",{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify({p_endpoint:sub.endpoint,p_p256dh:k.p256dh,p_auth:k.auth,p_teams:favs()})});return r.ok?"ok":"error"}catch(e){return"error"}}
+const k=sub.toJSON().keys;const r=await fetch(SB.url+"/rest/v1/rpc/register_push",{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify({p_endpoint:sub.endpoint,p_p256dh:k.p256dh,p_auth:k.auth,p_teams:favs(),p_kinds:kinds()})});return r.ok?"ok":"error"}catch(e){return"error"}}
+function openSet(){const old=document.getElementById("alsheet");if(old)old.remove();
+const f=favs(),k=kinds(),tg=(id,lab)=>'<button data-kind="'+id+'" class="'+(k.indexOf(id)>=0?"on":"")+'" style="padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--tx);font:700 13px system-ui">'+lab+"</button>";
+const d=document.createElement("div");d.id="alsheet";d.style.cssText="position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center";
+d.innerHTML='<div style="width:100%;max-width:520px;background:var(--card);color:var(--tx);border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));font:500 13px system-ui"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">Alert settings</b><button data-alclose style="background:none;border:0;color:var(--mu);font-size:22px;min-width:40px;min-height:40px">\u2715</button></div>'
++'<div class="s" style="margin:10px 0 6px">Tell me about</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+tg("goal","\u26bd Goals")+tg("ko","Kick-off")+tg("ft","Full time")+"</div>"
++'<div class="s" style="margin:14px 0 4px">Teams you follow</div><div>'+(f.length?esc2(f.join(", ")):"None yet. Tap the \u2606 on a match or team page.")+"</div>"
++'<button data-altest style="width:100%;margin-top:16px;padding:12px;border-radius:12px;border:0;background:var(--ac);color:#fff;font:800 14px system-ui">Send me a test alert</button><div id="altestmsg" class="s" style="margin-top:8px;min-height:18px"></div>'
++'<div class="s" style="margin-top:8px;font-size:11px;line-height:1.4">No sound? Phones play no sound in silent mode. Also check Settings, then Notifications, then your browser or FootIQ, and make sure sound is on.</div></div>';
+document.body.appendChild(d)}
+async function sendTest(){const m=document.getElementById("altestmsg");const say=x=>{if(m)m.textContent=x};
+try{if(!canPush()||Notification.permission!=="granted"){say("Turn on phone alerts first (the Get phone alerts button).");return}
+const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(!sub){say("No phone subscription yet. Tap Get phone alerts first.");return}
+await pushSync(false);say("Sending\u2026");const r=await fetch(SB.url+"/functions/v1/push-send?test="+encodeURIComponent(sub.endpoint));const j=await r.json();
+say(j.test==="sent"?"Sent. It should arrive in a few seconds.":j.test==="no such subscription"?"Your phone is not registered. Turn alerts off and on again.":"Could not send ("+(j.status||"error")+"). Try again.")}catch(e){say("Could not send. Check your connection.")}}
 async function pushOff(){try{if(!canPush())return;const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub){await fetch(SB.url+"/rest/v1/rpc/unregister_push",{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify({p_endpoint:sub.endpoint})});await sub.unsubscribe()}}catch(e){}}
 setTimeout(()=>{if(alOn()&&canPush()&&Notification.permission==="granted")pushSync(false)},6000);
 
@@ -811,13 +826,18 @@ async function poll(){const f=favs();if(!f.length||!alOn())return;const now=Date
 try{const r=await fetch(SB.url+"/rest/v1/live_board?select=comp,utc_date,status,home,away,home_goals,away_goals&utc_date=gte."+encodeURIComponent(new Date(now-6*36e5).toISOString())+"&utc_date=lte."+encodeURIComponent(new Date(now+36e5).toISOString())+"&limit=400",{headers:{apikey:SB.key}});if(!r.ok)return;const j=await r.json();if(!Array.isArray(j))return;
 const cur={};j.forEach(m=>{const h=norm(cl(m.home)),a=norm(cl(m.away));if(f.indexOf(h)<0&&f.indexOf(a)<0)return;cur[m.comp+"|"+h+"|"+a+"|"+m.utc_date]={h:cl(m.home),a:cl(m.away),hg:m.home_goals||0,ag:m.away_goals||0,st:m.status}});
 if(seen){Object.keys(cur).forEach(k=>{const n=cur[k],o=seen[k];if(!o)return;const sc=n.h+" "+n.hg+" \u2013 "+n.ag+" "+n.a;
-if(LIVE(n.st)&&n.hg+n.ag>o.hg+o.ag){const side=n.hg>o.hg?n.h:n.a;toast("\u26bd GOAL \u00b7 "+side,sc,true)}
-else if(LIVE(o.st)&&n.st==="FINISHED")toast("Full time",sc,true);
-else if(!LIVE(o.st)&&n.st==="IN_PLAY"&&n.hg+n.ag===0)toast("Kick-off",n.h+" v "+n.a,true)})}
+if(LIVE(n.st)&&n.hg+n.ag>o.hg+o.ag){if(kinds().indexOf("goal")<0)return;const side=n.hg>o.hg?n.h:n.a;toast("\u26bd GOAL \u00b7 "+side,sc,true)}
+else if(LIVE(o.st)&&n.st==="FINISHED"){if(kinds().indexOf("ft")>=0)toast("Full time",sc,true)}
+else if(!LIVE(o.st)&&n.st==="IN_PLAY"&&n.hg+n.ag===0&&kinds().indexOf("ko")>=0)toast("Kick-off",n.h+" v "+n.a,true)})}
 seen=cur}catch(e){}}
 window.__alertPoll=()=>{last=0;return poll()};
 setInterval(poll,15000);
-document.addEventListener("click",e=>{const l=e.target.closest("[data-lv]"),a=e.target.closest("[data-al]");
+document.addEventListener("click",e=>{const l=e.target.closest("[data-lnow]"),a=e.target.closest("[data-al]"),st=e.target.closest("[data-alset]"),kk=e.target.closest("[data-kind]"),tt=e.target.closest("[data-altest]"),cl2=e.target.closest("[data-alclose]");
+if(st){openSet();return}
+if(cl2||(e.target.id==="alsheet")){const s=document.getElementById("alsheet");if(s)s.remove();return}
+if(kk){const k=kk.dataset.kind;let cur=kinds();cur=cur.indexOf(k)>=0?cur.filter(x=>x!==k):cur.concat([k]);try{localStorage.setItem("fiq_kinds",JSON.stringify(cur))}catch(x){}
+kk.classList.toggle("on",cur.indexOf(k)>=0);if(alOn()&&canPush()&&Notification.permission==="granted")pushSync(false);return}
+if(tt){sendTest();return}
 if(l){window.__lvTog();return}
 if(a){let on=window.__phoneNeed()&&alOn()?true:!alOn();try{localStorage.setItem("fiq_alerts",on?"1":"0")}catch(x){}
 if(on){seen=null;const nf=!favs().length;

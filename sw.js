@@ -7,10 +7,10 @@ self.addEventListener("push", e => {
   e.waitUntil((async () => {
     // when the app is open and on screen it shows its own banner, so skip the system one
     const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    if (cs.some(c => c.visibilityState === "visible")) return;
+    if (!d.force && cs.some(c => c.visibilityState === "visible")) return;
     await self.registration.showNotification(d.title || "FootIQ", {
       body: d.body || "", tag: d.tag || "footiq", renotify: true,
-      icon: "icon-192.png", badge: "icon-192.png", data: { url: d.url || "./" }
+      icon: "icon-192.png", badge: "icon-192.png", vibrate: [200, 100, 200], data: { url: d.url || "./" }
     });
   })());
 });
