@@ -711,13 +711,23 @@ function newsPage(){const f=S.nf||"all",
   +(a.blurb?'<div class="s" style="margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">'+esc2(a.blurb)+"</div>":"")
   +'<div class="s" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span>'+esc2(a.source)+" · "+ago(a.time)+"</span>"+t.map(tg).join("")+"</div></a>"}).join("");
  return h+'<div class="s" style="margin-top:10px">Headlines come from free football RSS feeds. Tap one to read it on the publisher’s site.</div>'}
+const TSC={};let TSMORE=false;
+function scorersHTML(rows){if(!rows||!rows.length)return"";const n=TSMORE?20:10;
+return hd("Top scorers",LG[K]?LG[K].name:"")+card(rows.slice(0,n).map(r=>'<div class="kv" style="align-items:center;gap:8px"><span class="s" style="width:18px;text-align:right">'+r.rank+"</span>"+bd(window.__sc.cl(r.team||""),22)+'<span style="flex:1;min-width:0"><b style="font-size:13px">'+esc2(r.player)+'</b><div class="s" style="font-size:11px">'+esc2(window.__sc.cl(r.team||""))+(r.apps?" \u00b7 "+r.apps+" apps":"")+'</div></span><span style="text-align:right"><b style="font-size:16px">'+r.goals+'</b><div class="s" style="font-size:10px">'+(r.assists?r.assists+" ast":"goals")+"</div></span></div>").join("")
+ +(rows.length>10?'<button data-tsm="1" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ac);font:700 12px system-ui">'+(TSMORE?"Show top 10":"Show top 20")+"</button>":""))
+ +'<div class="s" style="margin-top:6px;font-size:11px">Goals this season from API-Football. Updated every few hours.</div>'}
+async function scorers(){const el=document.getElementById("tscorers"),c=CMPX[K];if(!el||!c)return;
+if(TSC[c]){el.innerHTML=scorersHTML(TSC[c]);return}
+try{const r=await fetch(SB.url+"/rest/v1/top_scorers?select=comp,rank,player,team,goals,assists,apps&comp=eq."+c+"&order=rank.asc&limit=20",{headers:{apikey:SB.key}});if(!r.ok)return;const j=await r.json();if(!Array.isArray(j)||!j.length)return;TSC[c]=j;const e2=document.getElementById("tscorers");if(e2&&S.tab==="table"&&CMPX[K]===c)e2.innerHTML=scorersHTML(j)}catch(e){}}
+document.addEventListener("click",e=>{if(e.target.closest("[data-tsm]")){TSMORE=!TSMORE;scorers()}});
 (function(){
 const T0=table;
-table=function(){return T0()+(HS()?'<div id="seasonsec"></div>'+hd("Season predictor",D.gp+" games played")+season():"")};
+table=function(){return T0()+'<div id="tscorers"></div>'+(HS()?'<div id="seasonsec"></div>'+hd("Season predictor",D.gp+" games played")+season():"")};
 const R14=render;
 render=function(){R14();try{
  const v=document.getElementById("v");
  if(S.tab==="home"){const h=[...v.querySelectorAll(".h")].find(x=>x.textContent.indexOf("Title race")===0),sp=h&&h.querySelector("span");if(sp){sp.textContent="Season predictor ›";sp.setAttribute("data-sn","1");sp.setAttribute("role","button");sp.style.cursor="pointer";sp.style.padding="8px 0 8px 12px"}}
+ if(S.tab==="table")scorers();
  if(S.tab==="table"&&S.sc){S.sc=0;const e=document.getElementById("seasonsec");if(e)e.scrollIntoView()}
  {const lc=v.querySelector(".chips.lgc .on");if(lc&&lc.scrollIntoView)lc.scrollIntoView({block:"nearest",inline:"center"})}
  if(S.tab==="news"){const on=v.querySelector("[data-nf].on");if(on&&on.scrollIntoView)on.scrollIntoView({block:"nearest",inline:"center"})}
