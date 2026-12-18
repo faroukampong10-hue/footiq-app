@@ -94,7 +94,7 @@ async function loadTeamNews(m){
  const esc=v=>esc2(q(v||""));
  try{
   const t=Date.parse(m[0]+"T12:00:00Z"),lo=new Date(t-86400000).toISOString(),hi=new Date(t+2*86400000).toISOString();
-  const params="match_live?select=fixture_id,status,kickoff&comp=eq."+encodeURIComponent(m[1])+"&home=eq."+encodeURIComponent(m[2])+"&away=eq."+encodeURIComponent(m[3])+"&kickoff=gte."+encodeURIComponent(lo)+"&kickoff=lt."+encodeURIComponent(hi)+"&limit=1";
+  const params="match_live?select=fixture_id,status,kickoff&comp=eq."+encodeURIComponent(KOFX[K]||K)+"&home=eq."+encodeURIComponent(m[2])+"&away=eq."+encodeURIComponent(m[3])+"&kickoff=gte."+encodeURIComponent(lo)+"&kickoff=lt."+encodeURIComponent(hi)+"&limit=1";
   const lr=await fetch(SB.url+"/rest/v1/"+params,{headers:{apikey:SB.key}});
   if(!lr.ok)throw new Error("fixture lookup failed");
   const live=(await lr.json())[0];
