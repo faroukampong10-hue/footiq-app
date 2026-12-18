@@ -763,12 +763,34 @@ function newsPage(){const f=S.nf||"all",
  return h+'<div class="s" style="margin-top:10px">Headlines come from free football RSS feeds. Tap one to read it on the publisher’s site.</div>'}
 const TSC={};let TSMORE=false;
 function scorersHTML(rows){if(!rows||!rows.length)return"";const n=TSMORE?20:10;
-return hd("Top scorers",LG[K]?LG[K].name:"")+card(rows.slice(0,n).map(r=>'<div class="kv" style="align-items:center;gap:8px"><span class="s" style="width:18px;text-align:right">'+r.rank+"</span>"+bd(window.__sc.cl(r.team||""),22)+'<span style="flex:1;min-width:0"><b style="font-size:13px">'+esc2(r.player)+'</b><div class="s" style="font-size:11px">'+esc2(window.__sc.cl(r.team||""))+(r.apps?" \u00b7 "+r.apps+" apps":"")+'</div></span><span style="text-align:right"><b style="font-size:16px">'+r.goals+'</b><div class="s" style="font-size:10px">'+(r.assists?r.assists+" ast":"goals")+"</div></span></div>").join("")
+return hd("Top scorers",LG[K]?LG[K].name:"")+card(rows.slice(0,n).map((r,ix)=>'<div class="kv" data-pl="'+ix+'" style="align-items:center;gap:8px;cursor:pointer"><span class="s" style="width:18px;text-align:right">'+r.rank+"</span>"+bd(window.__sc.cl(r.team||""),22)+'<span style="flex:1;min-width:0"><b style="font-size:13px">'+esc2(r.player)+'</b><div class="s" style="font-size:11px">'+esc2(window.__sc.cl(r.team||""))+(r.apps?" \u00b7 "+r.apps+" apps":"")+'</div></span><span style="text-align:right"><b style="font-size:16px">'+r.goals+'</b><div class="s" style="font-size:10px">'+(r.assists?r.assists+" ast":"goals")+"</div></span></div>").join("")
  +(rows.length>10?'<button data-tsm="1" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ac);font:700 12px system-ui">'+(TSMORE?"Show top 10":"Show top 20")+"</button>":""))
- +'<div class="s" style="margin-top:6px;font-size:11px">Goals this season from API-Football. Updated every few hours.</div>'}
+ +'<div class="s" style="margin-top:6px;font-size:11px">Tap a player for details. Goals this season from API-Football, updated every few hours.</div>'}
+const dash=v=>v==null||v===""||Number.isNaN(v)?"\u2013":v;
+function openPlayer(r){const old=document.getElementById("plsheet");if(old)old.remove();
+const g=r.goals||0,m=r.minutes||0,p90=m>0?(g/m*90).toFixed(2):null,acc=r.shots>0&&r.shots_on!=null?Math.round(r.shots_on/r.shots*100)+"%":null;
+const tile=(v,l)=>'<div style="text-align:center;padding:10px 4px;border:1px solid var(--line);border-radius:12px"><b style="font-size:18px">'+dash(v)+'</b><div class="s" style="font-size:11px;margin-top:2px">'+l+"</div></div>";
+const ini=String(r.player||"?").split(/[ .]+/).filter(Boolean).slice(-1)[0].slice(0,2).toUpperCase();
+const club=window.__sc.cl(r.team||"");
+const d=document.createElement("div");d.id="plsheet";d.style.cssText="position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center";
+d.innerHTML='<div style="width:100%;max-width:520px;max-height:88vh;overflow:auto;background:var(--card);color:var(--tx);border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));font:500 13px system-ui">'
++'<div style="display:flex;justify-content:flex-end"><button data-plclose style="background:none;border:0;color:var(--mu);font-size:22px;min-width:40px;min-height:40px;margin:-6px -6px 0 0">\u2715</button></div>'
++'<div style="display:flex;gap:14px;align-items:center"><div style="width:72px;height:72px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font:800 22px system-ui;flex:none;overflow:hidden;position:relative">'+ini
++(r.player_id?'<img src="https://media.api-sports.io/football/players/'+r.player_id+'.png" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--card)" onerror="this.remove()">':"")+"</div>"
++'<div style="min-width:0"><div style="font-size:20px;font-weight:800">'+esc2(r.player)+'</div><div class="s" style="margin-top:2px">'+esc2([r.position,r.age?r.age+" yrs":"",r.nationality].filter(Boolean).join(" \u00b7 "))+'</div>'
++'<div style="display:flex;align-items:center;gap:6px;margin-top:6px">'+bd(club,20)+"<b>"+esc2(club)+"</b></div></div></div>"
++'<div class="s" style="margin:14px 0 8px">'+esc2(LG[K]?LG[K].name:"")+" \u00b7 No. "+r.rank+" in the scoring table</div>"
++'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+tile(g,"Goals")+tile(r.assists,"Assists")+tile(r.apps,"Appearances")
++tile(m?m.toLocaleString():null,"Minutes")+tile(p90,"Goals per 90")+tile(r.rating!=null?Number(r.rating).toFixed(2):null,"Average rating")
++tile(r.shots,"Shots")+tile(acc,"Shots on target")+tile(r.key_passes,"Key passes")
++tile(r.pens,"Penalties scored")+tile(r.yellow,"Yellow cards")+tile(r.red,"Red cards")+"</div>"
++'<div class="s" style="margin-top:12px;font-size:11px">Statistics for this league this season, from API-Football.</div></div>';
+document.body.appendChild(d)}
+document.addEventListener("click",e=>{const pl=e.target.closest("[data-pl]");if(pl){const rows=TSC[CMPX[K]];const r=rows&&rows[+pl.dataset.pl];if(r)openPlayer(r);return}
+if(e.target.closest("[data-plclose]")||e.target.id==="plsheet"){const s=document.getElementById("plsheet");if(s)s.remove()}});
 async function scorers(){const el=document.getElementById("tscorers"),c=CMPX[K];if(!el||!c)return;
 if(TSC[c]){el.innerHTML=scorersHTML(TSC[c]);return}
-try{const r=await fetch(SB.url+"/rest/v1/top_scorers?select=comp,rank,player,team,goals,assists,apps&comp=eq."+c+"&order=rank.asc&limit=20",{headers:{apikey:SB.key}});if(!r.ok)return;const j=await r.json();if(!Array.isArray(j)||!j.length)return;TSC[c]=j;const e2=document.getElementById("tscorers");if(e2&&S.tab==="table"&&CMPX[K]===c)e2.innerHTML=scorersHTML(j)}catch(e){}}
+try{const r=await fetch(SB.url+"/rest/v1/top_scorers?select=comp,rank,player_id,player,team,goals,assists,pens,apps,age,nationality,position,minutes,rating,shots,shots_on,key_passes,yellow,red,pens_missed&comp=eq."+c+"&order=rank.asc&limit=20",{headers:{apikey:SB.key}});if(!r.ok)return;const j=await r.json();if(!Array.isArray(j)||!j.length)return;TSC[c]=j;const e2=document.getElementById("tscorers");if(e2&&S.tab==="table"&&CMPX[K]===c)e2.innerHTML=scorersHTML(j)}catch(e){}}
 document.addEventListener("click",e=>{if(e.target.closest("[data-tsm]")){TSMORE=!TSMORE;scorers()}});
 (function(){
 const T0=table;
