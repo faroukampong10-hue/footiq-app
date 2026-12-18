@@ -76,7 +76,7 @@ const fd=(d,t)=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"lon
 const key=m=>m[0]+"-"+m[1]+"-"+CODE[m[2]];
 function mkt(m){if(m[9]==null)return"";const f=v=>Math.round(v)+"%",dd=(a,b)=>{const x=Math.round(a)-Math.round(b);return '<td style="color:'+(x>0?"var(--ac)":x<0?"var(--bad)":"var(--mu)")+'">'+(x>0?"+":x<0?"\u2212":"")+Math.abs(x)+"</td>"};
  return '<table style="margin-top:8px"><thead><tr><th class="t"></th><th>Home</th><th>Draw</th><th>Away</th></tr></thead><tbody><tr><td class="t">Model</td><td>'+f(m[4])+"</td><td>"+f(m[5])+"</td><td>"+f(m[6])+'</td></tr><tr><td class="t">Market</td><td>'+f(m[9])+"</td><td>"+f(m[10])+"</td><td>"+f(m[11])+'</td></tr><tr><td class="t">Gap</td>'+dd(m[4],m[9])+dd(m[5],m[10])+dd(m[6],m[11])+"</tr></tbody></table>"}
-function detail(m){const h=T[m[2]],a=T[m[3]];
+function detail(m){const h=T[m[2]],a=T[m[3]];loadTeamNews(m);
  return '<div style="padding:4px 0 10px">'+bar(m[4],m[5],m[6],12)
  +'<div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;margin-top:5px"><span style="color:var(--ac)">'+Math.round(m[4])+'%</span><span style="color:var(--mu)">'+Math.round(m[5])+'%</span><span style="color:var(--am)">'+Math.round(m[6])+'%</span></div>'
  +'<div class="s" style="display:flex;justify-content:space-between"><span>'+m[2]+"</span><span>Draw</span><span>"+m[3]+"</span></div>"
@@ -84,6 +84,34 @@ function detail(m){const h=T[m[2]],a=T[m[3]];
  +'<div class="kv" style="margin-top:8px"><span>'+dots(h.f)+'</span><span class="s">Last 5</span><span>'+dots(a.f)+"</span></div>"
  +'<div class="kv"><b>'+h.pos+"th \u00b7 "+h.Pts+' pts</b><span class="s">Position</span><b>'+a.pos+"th \u00b7 "+a.Pts+" pts</b></div>"
  +mkt(m)+intel(m)+'<button data-sim="'+D.up.indexOf(m)+'" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1px solid var(--ac);background:none;color:var(--ac);font:700 13px system-ui;min-height:44px">Try a scenario \u203a</button><div class="note">'+(m[9]!=null?"Market means the bookmaker average with the margin removed. ":"Bookmaker odds arrive when the fixtures file updates. ")+"The model uses results and shots only, not injuries or lineups.</div></div>"}
+const teamNewsCache=new Map();
+function teamNewsId(m){return "teamnews-"+D.up.indexOf(m)}
+function teamNews(m){return card('<div id="'+teamNewsId(m)+'" class="s">Checking verified team news and lineup status…</div>')}
+async function loadTeamNews(m){
+ const id=teamNewsId(m);if(teamNewsCache.has(id))return;
+ teamNewsCache.set(id,"loading");
+ const target=()=>document.getElementById(id);
+ const esc=v=>esc2(q(v||""));
+ try{
+  const t=Date.parse(m[0]+"T12:00:00Z"),lo=new Date(t-86400000).toISOString(),hi=new Date(t+2*86400000).toISOString();
+  const params="match_live?select=fixture_id,status,kickoff&comp=eq."+encodeURIComponent(m[1])+"&home=eq."+encodeURIComponent(m[2])+"&away=eq."+encodeURIComponent(m[3])+"&kickoff=gte."+encodeURIComponent(lo)+"&kickoff=lt."+encodeURIComponent(hi)+"&limit=1";
+  const lr=await fetch(SB.url+"/rest/v1/"+params,{headers:{apikey:SB.key}});
+  if(!lr.ok)throw new Error("fixture lookup failed");
+  const live=(await lr.json())[0];
+  if(!live){teamNewsCache.set(id,"no-fixture");if(target())target().textContent="Team news is not available for this fixture yet.";return}
+  const [ir,ur]=await Promise.all([
+   fetch(SB.url+"/rest/v1/match_injuries?select=side,player,type,reason&fixture_id=eq."+live.fixture_id,{headers:{apikey:SB.key}}),
+   fetch(SB.url+"/rest/v1/match_lineups?select=home_formation,away_formation,home_xi,away_xi&fixture_id=eq."+live.fixture_id,{headers:{apikey:SB.key}})
+  ]);
+  if(!ir.ok||!ur.ok)throw new Error("team news lookup failed");
+  const injuries=await ir.json(),lineups=(await ur.json())[0]||null;
+  const group=side=>injuries.filter(x=>x.side===side);
+  const list=side=>{const a=group(side);if(!a.length)return'<div class="s">No player records returned.</div>';return a.map(x=>'<div class="s" style="margin-top:5px"><b>'+esc(x.player)+'</b> · '+esc(x.type)+'<br>'+esc(x.reason)+'</div>').join("")};
+  const status=lineups?'<b style="color:var(--ac)">Confirmed lineup data available</b><div class="s">'+esc(lineups.home_formation||"Formation pending")+' · '+esc(lineups.away_formation||"Formation pending")+'</div>':'<span class="s">Starting lineups not confirmed in FootIQ yet. Check again closer to kick-off.</span>';
+  const html='<div style="font-weight:700">Verified team news</div><div class="s" style="margin-top:4px">Fixture status: '+esc(live.status)+' · Updated from the match data feed</div><div style="display:flex;gap:14px;margin-top:9px"><div style="flex:1;min-width:0"><b style="font-size:12px">'+esc(m[2])+'</b>'+list("home")+'</div><div style="flex:1;min-width:0"><b style="font-size:12px">'+esc(m[3])+'</b>'+list("away")+'</div></div><div class="note">Player records are reported availability entries, not proof that a player will miss the match. “Questionable” means uncertain; confirm the latest team announcement. The prediction model does not yet adjust probabilities for these records.</div><div style="margin-top:10px;font-size:13px">'+status+'</div>';
+  teamNewsCache.set(id,html);if(target())target().innerHTML=html;
+ }catch(e){teamNewsCache.set(id,"error");if(target())target().textContent="Team news could not be loaded. Please check again later."}
+}
 function intel(m){
  const sides=[{t:m[2],home:true},{t:m[3],home:false}];
  const recent=t=>D.res.filter(r=>r[0]<m[0]&&(r[1]===t||r[2]===t)).slice(-5).reverse().map(r=>{const h=r[1]===t,gf=h?r[3]:r[4],ga=h?r[4]:r[3],opp=h?r[2]:r[1],ot=T[opp];return {opp,gf,ga,out:gf>ga?"W":gf===ga?"D":"L",v:h?"H":"A",oppPos:ot?.pos||null}});
