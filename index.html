@@ -312,7 +312,7 @@ document.addEventListener("visibilitychange",()=>{if(want()&&Date.now()-XTRY>=30
 const CO=[["CL","Champions League"]].concat(EXT.map(x=>[x[0],x[1]]),[["PL","Premier League"],["PD","La Liga"],["SA","Serie A"],["FL1","Ligue 1"],["BL1","Bundesliga"],["ELC","Championship"],["DED","Eredivisie"],["PPL","Primeira Liga"]],EXL.concat(EXO).map(x=>[x[0],x[1]]));
 const KOF=KOFX;
 const LIVE=s=>s==="IN_PLAY"||s==="PAUSED"||s==="EXTRA_TIME"||s==="PENALTY_SHOOTOUT";
-let SD=0;const SC={};const NL_FIX={"FC Groningen":"Groningen","Willem II Tilburg":"Willem II","SBV Excelsior":"Excelsior","Telstar 1963":"Telstar","SC Cambuur-Leeuwarden":"Cambuur","SC Heerenveen":"Heerenveen","Feyenoord Rotterdam":"Feyenoord","AFC Ajax":"Ajax","FC Utrecht":"Utrecht","FC Twente":"Twente","FC Volendam":"Volendam","Heracles Almelo":"Heracles","RKC Waalwijk":"RKC Waalwijk","CS Marítimo":"Marítimo","FC Porto":"Porto","SL Benfica":"Benfica","SC Braga":"Braga","FC Arouca":"Arouca","FC Famalicão":"Famalicão","Moreirense FC":"Moreirense","Rio Ave FC":"Rio Ave","CD Santa Clara":"Santa Clara","GD Estoril Praia":"Estoril","CF Estrela da Amadora":"Estrela Amadora","FC Alverca":"Alverca","Académico de Viseu FC":"Academico Viseu","Wolverhampton Wanderers":"Wolverhampton","West Ham United":"West Ham","Bolton Wanderers":"Bolton","Lincoln City":"Lincoln"};
+let SD=0,LVON=false;const SC={};const NL_FIX={"FC Groningen":"Groningen","Willem II Tilburg":"Willem II","SBV Excelsior":"Excelsior","Telstar 1963":"Telstar","SC Cambuur-Leeuwarden":"Cambuur","SC Heerenveen":"Heerenveen","Feyenoord Rotterdam":"Feyenoord","AFC Ajax":"Ajax","FC Utrecht":"Utrecht","FC Twente":"Twente","FC Volendam":"Volendam","Heracles Almelo":"Heracles","RKC Waalwijk":"RKC Waalwijk","CS Marítimo":"Marítimo","FC Porto":"Porto","SL Benfica":"Benfica","SC Braga":"Braga","FC Arouca":"Arouca","FC Famalicão":"Famalicão","Moreirense FC":"Moreirense","Rio Ave FC":"Rio Ave","CD Santa Clara":"Santa Clara","GD Estoril Praia":"Estoril","CF Estrela da Amadora":"Estrela Amadora","FC Alverca":"Alverca","Académico de Viseu FC":"Academico Viseu","Wolverhampton Wanderers":"Wolverhampton","West Ham United":"West Ham","Bolton Wanderers":"Bolton","Lincoln City":"Lincoln"};
 const cl=x=>{const o=String(x||"");if(o==="Paris FC")return o;const s=o.replace(/ (FC|AFC|CF)$/,"");return NL_FIX[s]||NL_FIX[o]||s};
 const nm=x=>esc2(q(cl(x)));
 function ago(ms){const s=Math.max(0,Math.round(ms/1000));return s<60?s+"s ago":s<3600?Math.floor(s/60)+"m ago":s<86400?Math.floor(s/3600)+"h ago":Math.floor(s/86400)+"d ago"}
@@ -331,10 +331,13 @@ return'<div style="flex-basis:100%;padding-left:54px"><div style="max-width:220p
 function row(m){const s=lab(m),sc=m.home_goals==null||m.away_goals==null?"v":m.home_goals+" \u2013 "+m.away_goals;
 return'<div class="row" data-mt="'+esc2([m.comp,m.home,m.away,m.utc_date,m.status,m.home_goals,m.away_goals].join("|"))+'" style="cursor:pointer;flex-wrap:wrap"><span style="width:46px;flex:none"><b style="font-size:12px;color:'+s[1]+'">'+esc2(s[0])+'</b></span><span style="flex:1;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;min-width:0">'+bd(cl(m.home),20)+"<span>"+nm(m.home)+'</span></span><b style="font-size:15px">'+sc+'</b><span style="flex:1;text-align:right;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;justify-content:flex-end;min-width:0"><span>'+nm(m.away)+"</span>"+bd(cl(m.away),20)+"</span>"+pred(m)+"</div>"}
 function dayBar(){return'<div class="chips" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">'+[-2,-1,0,1,2,3,4,5,6,7].map(o=>'<button data-sd="'+o+'" class="'+(o===SD?"on":"")+'" style="flex:none;white-space:nowrap">'+dayLabel(o)+"</button>").join("")+"</div>"}
+const alOn=()=>{try{return localStorage.getItem("fiq_alerts")!=="0"}catch(e){return true}};
+const ctl=n=>'<div class="chips" style="margin-top:6px"><button data-lv class="'+(LVON?"on":"")+'">\u25cf Live now'+(n?" ("+n+")":"")+'</button><button data-al class="'+(alOn()?"on":"")+'">'+(alOn()?"\ud83d\udd14 Goal alerts on":"\ud83d\udd15 Goal alerts off")+"</button></div>";
+window.__sc={LIVE:LIVE,cl:cl,day0:()=>{SD=0}};window.__lvTog=()=>{LVON=!LVON;paint()};window.__paint=()=>paint();
 function paint(){const el=document.getElementById("sc");if(!el)return;const c=SC[SD];let h="";
 if(!c||!c.rows)h=c&&c.err?'<div class="note">Scores unavailable ('+esc2(c.err)+"). Trying again shortly.</div>":'<div class="s" style="margin-top:12px">Loading scores\u2026</div>';
-else{if(!c.rows.length)h='<div class="note">No matches in these competitions on this day.</div>';
-else CO.forEach(co=>{const rs=c.rows.filter(r=>r.comp===co[0]);if(!rs.length)return;const n=rs.filter(r=>LIVE(r.status)).length;h+=hd(lgo(co[0],18)+co[1],n?n+" in play":rs.length+(rs.length>1?" matches":" match"))+card(rs.map(row).join(""))});
+else{const RW=LVON?c.rows.filter(r=>LIVE(r.status)):c.rows;h+=ctl(c.rows.filter(r=>LIVE(r.status)).length);if(!RW.length)h+='<div class="note">'+(LVON?"No matches are live right now.":"No matches in these competitions on this day.")+"</div>";
+else CO.forEach(co=>{const rs=RW.filter(r=>r.comp===co[0]);if(!rs.length)return;const n=rs.filter(r=>LIVE(r.status)).length;h+=hd(lgo(co[0],18)+co[1],n?n+" in play":rs.length+(rs.length>1?" matches":" match"))+card(rs.map(row).join(""))});
 const mx=Math.max.apply(null,c.rows.map(r=>Date.parse(r.updated_at)).filter(x=>x>0));
 h+='<div class="s" style="margin-top:8px">'+(mx>0?"Feed updated "+ago(Date.now()-mx)+(c.err?" \u00b7 could not refresh just now":"")+". ":"")+"Most competitions refresh about every minute; the free feed for the top leagues can run about 5 minutes behind. Kick-off times are in your local time.</div>"}
 el.innerHTML=h}
@@ -723,6 +726,33 @@ document.addEventListener("click",e=>{const n=e.target.closest("[data-nf]"),s=e.
  if(n){S.nf=n.dataset.nf;render();return}
  if(s){S.tab="table";S.sc=1;render()}});
 })();
+/* FootIQ step J: Live now filter + goal alerts for starred teams */
+(function(){
+const norm=x=>{x=String(x||"");return x==="Paris FC"?x:x.replace(/ (FC|AFC|CF)$/,"")};
+const favs=()=>{try{return JSON.parse(localStorage.getItem("fiq_fav")||"[]")}catch(e){return[]}};
+const alOn=()=>{try{return localStorage.getItem("fiq_alerts")!=="0"}catch(e){return true}};
+const LIVE=s=>window.__sc.LIVE(s),cl=x=>window.__sc.cl(x);
+let seen=null,last=0,box=null,tmr=0;
+function toast(title,body,go){if(!box){box=document.createElement("div");box.style.cssText="position:fixed;left:12px;right:12px;top:12px;z-index:99;display:none;padding:12px 14px;border-radius:14px;background:var(--card);color:var(--tx);border:1.5px solid var(--ac);box-shadow:0 6px 24px rgba(0,0,0,.35);font:600 13px system-ui;cursor:pointer";box.addEventListener("click",()=>{box.style.display="none";if(box._go){S.tab="scores";window.__sc.day0();render()}});document.body.appendChild(box)}
+box._go=go;box.innerHTML='<div style="font-weight:800">'+esc2(title)+'</div><div class="s" style="margin-top:2px">'+esc2(body||"")+"</div>";box.style.display="block";clearTimeout(tmr);tmr=setTimeout(()=>{box.style.display="none"},7000);
+try{if(navigator.vibrate)navigator.vibrate([120,60,120])}catch(e){}
+try{if(document.hidden&&window.Notification&&Notification.permission==="granted")new Notification(title,{body:body||"",tag:title})}catch(e){}}
+async function poll(){const f=favs();if(!f.length||!alOn())return;const now=Date.now();if(now-last<25000)return;last=now;
+try{const r=await fetch(SB.url+"/rest/v1/live_board?select=comp,utc_date,status,home,away,home_goals,away_goals&utc_date=gte."+encodeURIComponent(new Date(now-6*36e5).toISOString())+"&utc_date=lte."+encodeURIComponent(new Date(now+36e5).toISOString())+"&limit=400",{headers:{apikey:SB.key}});if(!r.ok)return;const j=await r.json();if(!Array.isArray(j))return;
+const cur={};j.forEach(m=>{const h=norm(cl(m.home)),a=norm(cl(m.away));if(f.indexOf(h)<0&&f.indexOf(a)<0)return;cur[m.comp+"|"+h+"|"+a+"|"+m.utc_date]={h:cl(m.home),a:cl(m.away),hg:m.home_goals||0,ag:m.away_goals||0,st:m.status}});
+if(seen){Object.keys(cur).forEach(k=>{const n=cur[k],o=seen[k];if(!o)return;const sc=n.h+" "+n.hg+" \u2013 "+n.ag+" "+n.a;
+if(LIVE(n.st)&&n.hg+n.ag>o.hg+o.ag){const side=n.hg>o.hg?n.h:n.a;toast("\u26bd GOAL \u00b7 "+side,sc,true)}
+else if(LIVE(o.st)&&n.st==="FINISHED")toast("Full time",sc,true);
+else if(!LIVE(o.st)&&n.st==="IN_PLAY"&&n.hg+n.ag===0)toast("Kick-off",n.h+" v "+n.a,true)})}
+seen=cur}catch(e){}}
+window.__alertPoll=()=>{last=0;return poll()};
+setInterval(poll,15000);
+document.addEventListener("click",e=>{const l=e.target.closest("[data-lv]"),a=e.target.closest("[data-al]");
+if(l){window.__lvTog();return}
+if(a){let on=!alOn();try{localStorage.setItem("fiq_alerts",on?"1":"0")}catch(x){}
+if(on){seen=null;try{if(window.Notification&&Notification.permission==="default")Notification.requestPermission()}catch(x){}
+if(!favs().length)toast("Goal alerts on","Tap the \u2606 on a match or team page to follow a team.",false);else toast("Goal alerts on","You will see goals, kick-off and full time for your starred teams while FootIQ is open.",false)}window.__paint()}});
+setTimeout(poll,4000)})();
 init();
 </script>
 </body>
