@@ -427,6 +427,7 @@ function mdl(m){const k=KOF[m.comp],L=k&&LG[k];if(!L)return null;
 if(kind(m.status)!=="done"){const i=L.up.findIndex(u=>u[2]===m.home&&u[3]===m.away);return i>=0?{k,L,i,u:L.up[i]}:{k,L}}
 const i=L.res.findIndex(r=>r[1]===m.home&&r[2]===m.away);return{k,L,r:i>=0?L.res[i]:null,p:i>=0?L.mr[i]:null}}
 
+window.__mdl=mdl;
 let FSIDE=0,FSEL=0,FKEY="";
 const sd=s=>{const p=String(s).split("-");return p.length===3?(+p[2])+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1]-1]:s};
 function formInner(m){const x=mdl(m),L=x&&x.L;if(!L||!L.res)return"";
@@ -602,6 +603,22 @@ function pl(a){return(a||[]).map(p=>'<div class="kv" style="padding:5px 0;font-s
 function luHTML(){const l=X.lu,m=S.mt;if(!l)return'<div class="note">Lineups usually appear about an hour before kick-off.</div>';
 const col=(n,f,c,xi,sb)=>'<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:13px">'+esc2(q(n))+'</div><div class="s">'+esc2(f||"")+(c?" \u00b7 "+esc2(c):"")+"</div>"+pl(xi)+'<div class="s" style="margin-top:8px">Substitutes</div>'+pl(sb)+"</div>";
 return card('<div style="display:flex;gap:14px">'+col(l.home,l.home_formation,l.home_coach,l.home_xi,l.home_subs)+col(l.away,l.away_formation,l.away_coach,l.away_xi,l.away_subs)+"</div>")}
+/* Step O: live win probability */
+function pz(l){const a=[Math.exp(-l)];for(let i=1;i<=14;i++)a[i]=a[i-1]*l/i;return a}
+function oc(hg,ag,lh,la){const ph=pz(lh),pa=pz(la);let H=0,D=0,A=0;for(let i=0;i<ph.length;i++)for(let j=0;j<pa.length;j++){const d=hg+i-(ag+j),w=ph[i]*pa[j];if(d>0)H+=w;else if(d===0)D+=w;else A+=w}const t=H+D+A;return[H/t,D/t,A/t]}
+function wp(u,t,hg,ag,rh,ra){const f=Math.max(1,90-t)/90,w=Math.max(0,Math.min(1,(90-t)/90)),P0=oc(0,0,u[7],u[8]),pre=[u[4]/100,u[5]/100,u[6]/100],mh=Math.pow(.72,Math.min(rh,2))*Math.pow(1.25,Math.min(ra,2)),ma=Math.pow(.72,Math.min(ra,2))*Math.pow(1.25,Math.min(rh,2));
+const P=oc(hg,ag,u[7]*f*mh,u[8]*f*ma),r=P.map((x,i)=>x*Math.pow(pre[i]/P0[i],w)),z=r[0]+r[1]+r[2];return r.map(x=>x/z*100)}
+function liveProb(){const m=S.mt;if(!ok()||!X.live)return"";const l=X.live;if(!["1H","2H","HT"].includes(l.status)||l.hg==null||l.ag==null)return"";
+const x=window.__mdl&&window.__mdl(m);if(!x||!x.u||x.u.length<9)return"";const u=x.u,ev=(X.ev||[]),t=l.status==="HT"?45:Math.min(l.elapsed==null?0:l.elapsed,90);
+const red=(side,at)=>ev.filter(e=>e.type==="Card"&&/Red|Second Yellow/i.test(e.detail||"")&&e.side===side&&(e.minute==null?0:e.minute)<=at).length;
+const now=wp(u,t,l.hg,l.ag,red("home",t),red("away",t)),pre=[u[4],u[5],u[6]];
+const gs=ev.filter(e=>e.type==="Goal"),gh=gs.filter(e=>e.side==="home").length,ga=gs.filter(e=>e.side==="away").length;
+let chart="";if(gh===l.hg&&ga===l.ag&&t>=5){const pts=[];for(let mn=0;mn<=t;mn+=Math.max(1,Math.round(t/45))){const a=gs.filter(e=>e.side==="home"&&(e.minute||0)<=mn).length,b=gs.filter(e=>e.side==="away"&&(e.minute||0)<=mn).length;pts.push([mn].concat(wp(u,mn,a,b,red("home",mn),red("away",mn))))}pts.push([t].concat(now));
+const W=300,H=96,X0=t<45?45:90,sx=v=>(v/X0*W).toFixed(1),sy=v=>(H-v/100*H).toFixed(1),line=(i,c)=>'<polyline fill="none" stroke="'+c+'" stroke-width="2" stroke-linejoin="round" points="'+pts.map(q=>sx(q[0])+","+sy(q[i])).join(" ")+'"/>';
+chart='<svg viewBox="0 0 '+W+" "+H+'" style="width:100%;height:auto;display:block;margin-top:12px" role="img" aria-label="How the win chances changed during the match"><line x1="0" y1="'+sy(50)+'" x2="'+W+'" y2="'+sy(50)+'" stroke="var(--line)" stroke-dasharray="3 3"/>'+(X0===90?'<line x1="'+sx(45)+'" y1="0" x2="'+sx(45)+'" y2="'+H+'" stroke="var(--line)"/>':"")+gs.map(e=>'<line x1="'+sx(Math.min(e.minute||0,X0))+'" y1="0" x2="'+sx(Math.min(e.minute||0,X0))+'" y2="'+H+'" stroke="var(--mu)" stroke-opacity=".35"/>').join("")+line(1,"var(--ac)")+line(2,"var(--mu)")+line(3,"var(--am)")+"</svg>"+'<div class="s" style="display:flex;justify-content:space-between;font-size:10px"><span>0\u2019</span><span>'+(X0===90?"45\u2019":"")+"</span><span>"+X0+"\u2019</span></div>"}
+const row=(lab,a)=>'<tr><td class="t">'+lab+"</td><td>"+Math.round(a[0])+"%</td><td>"+Math.round(a[1])+"%</td><td>"+Math.round(a[2])+"%</td></tr>";
+return hd("Live win probability")+card('<div style="padding:2px 0 8px">'+bar(now[0],now[1],now[2],12)+'<div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;margin-top:5px"><span style="color:var(--ac)">'+Math.round(now[0])+'%</span><span style="color:var(--mu)">'+Math.round(now[1])+'%</span><span style="color:var(--am)">'+Math.round(now[2])+'%</span></div><div class="s" style="display:flex;justify-content:space-between"><span>'+esc2(q(m.home))+"</span><span>Draw</span><span>"+esc2(q(m.away))+"</span></div></div>"+chart
++'<table style="margin-top:10px"><thead><tr><th class="t"></th><th>Home</th><th>Draw</th><th>Away</th></tr></thead><tbody>'+row("Now \u00b7 "+(l.status==="HT"?"half time":t+"\u2019"),now)+row("Before kick-off",pre)+'</tbody></table><div class="s" style="margin-top:8px;font-size:11px">An estimate from the score, the minute, red cards and our pre-match model. It moves after every goal and is not a betting tip.</div>')+'<div style="height:12px"></div>'}
 function exHTML(){const m=S.mt;let h="";const ev=(X.ev||[]).filter(e=>e.type==="Goal"||e.type==="Card"||e.type==="subst").slice().sort((a,b)=>(a.minute??0)-(b.minute??0)||(a.extra??0)-(b.extra??0));
 if(ev.length)h+=hd("Match timeline")+card(ev.map(e=>{const goal=e.type==="Goal",sub=e.type==="subst",red=e.type==="Card"&&/Red/.test(e.detail||""),t=goal?"⚽":sub?"↔":'<span style="display:inline-block;width:10px;height:14px;border-radius:2px;background:'+(red?"#e74c3c":"#e6c200")+'"></span>',mn=e.minute!=null?e.minute+(e.extra?"+"+e.extra:"")+"'":"",label=goal?(e.detail==="Own Goal"?"Own goal":e.detail==="Penalty"?"Penalty goal":"Goal"):sub?"Substitution":(e.detail||"Card");
 return'<div class="kv" style="align-items:center;gap:8px;font-size:13px;padding:7px 0;'+(e.side==="away"?"flex-direction:row-reverse;text-align:right":"")+'"><span class="s" style="width:42px;flex:none">'+mn+"</span><span style=\"width:16px;text-align:center\">"+t+'</span><span style="flex:1">'+esc2(q(e.player||""))+(e.assist?' <span class="s">↔ '+esc2(q(e.assist))+"</span>":"")+'<div class="s">'+esc2(label)+"</div></span></div>"}).join(""));
@@ -621,7 +638,7 @@ if(!c.querySelector('[data-mtab="lu"]')){const b=document.createElement("button"
 const on=a==="lu"?"lu":a==="tb"?"tb":a==="wi"&&c.querySelector('[data-mtab="wi"]')?"wi":"ov";c.querySelectorAll("[data-mtab]").forEach(x=>x.classList.toggle("on",x.dataset.mtab===on))}
 function paint(){if(S.tab!=="match")return;const m=S.mt,mb=document.getElementById("mb");if(!mb)return;
 if(m.tab==="lu"){mb.innerHTML=ok()?luHTML():'<div class="s" style="margin-top:12px">Loading lineups\u2026</div>';return}
-if(ok()){minute();if(!m.tab||m.tab==="ov"){const o=document.getElementById("mx");if(o)o.remove();mb.insertAdjacentHTML("beforeend",'<div id="mx">'+exHTML()+"</div>")}}}
+if(ok()){minute();if(!m.tab||m.tab==="ov"){const o0=document.getElementById("lp");if(o0)o0.remove();let lpH="";try{lpH=liveProb()}catch(e){console.error("liveProb",e.message)}if(lpH)mb.insertAdjacentHTML("afterbegin",'<div id="lp">'+lpH+"</div>");const o=document.getElementById("mx");if(o)o.remove();mb.insertAdjacentHTML("beforeend",'<div id="mx">'+exHTML()+"</div>")}}}
 const R10=render;
 render=function(){R10();try{if(S.tab==="home")document.querySelectorAll('#v [data-t="matches"]').forEach(x=>{x.dataset.t="scores"});
 if(S.tab==="match"){if(S.mt!==xo){xo=S.mt;xt=0}tabs();paint();if(Date.now()-xt>=30000)load()}}catch(e){}};
