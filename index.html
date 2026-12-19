@@ -833,7 +833,7 @@ document.addEventListener("click",e=>{const n=e.target.closest("[data-nf]"),s=e.
 const norm=x=>{x=String(x||"");return x==="Paris FC"?x:x.replace(/ (FC|AFC|CF)$/,"")};
 const favs=()=>{try{return JSON.parse(localStorage.getItem("fiq_fav")||"[]")}catch(e){return[]}};
 const alOn=()=>{try{return localStorage.getItem("fiq_alerts")!=="0"}catch(e){return true}};
-const ALL=["goal","pre","ko","ft","lineup","ht","2h","et","teamnews","red"];const kinds=()=>{try{const k=JSON.parse(localStorage.getItem("fiq_kinds")||"null");return Array.isArray(k)?Array.from(new Set(k.filter(x=>ALL.indexOf(x)>=0).concat(["lineup","ht","2h","et","teamnews","red"]))):ALL.slice()}catch(e){return ALL.slice()}};
+const ALL=["goal","pre","ko","ft","lineup","ht","2h","et","teamnews","red"];const kinds=()=>{try{const k=JSON.parse(localStorage.getItem("fiq_kinds")||"null");return Array.isArray(k)?Array.from(new Set(k.filter(x=>ALL.indexOf(x)>=0))):ALL.slice()}catch(e){return ALL.slice()}};
 const LIVE=s=>window.__sc.LIVE(s),cl=x=>window.__sc.cl(x);
 let seen=null,last=0,box=null,tmr=0;
 const b64=s=>{const p="=".repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(Array.from(r).map(c=>c.charCodeAt(0)))};
@@ -844,13 +844,22 @@ const reg=await navigator.serviceWorker.register("sw.js");await navigator.servic
 if(!sub){if(!create)return"off";const j=await (await fetch(SB.url+"/functions/v1/push-send?vapid=1")).json();sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(j.key)})}
 const k=sub.toJSON().keys;const r=await fetch(SB.url+"/rest/v1/rpc/register_push",{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify({p_endpoint:sub.endpoint,p_p256dh:k.p256dh,p_auth:k.auth,p_teams:favs(),p_kinds:kinds()})});return r.ok?"ok":"error"}catch(e){return"error"}}
 function openSet(){const old=document.getElementById("alsheet");if(old)old.remove();
-const f=favs(),k=kinds(),tg=(id,lab)=>'<button data-kind="'+id+'" class="'+(k.indexOf(id)>=0?"on":"")+'" style="padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--tx);font:700 13px system-ui">'+lab+"</button>";
+const f=favs(),k=kinds();
+const rows=[
+["lineup","Starting lineups","When confirmed team sheets are available"],
+["pre","1 hour before","Reminder before a followed team's match"],
+["ko","Kick-off","When the match starts"],
+["ht","Half-time","When the first half ends"],
+["2h","Second-half kick-off","When the second half starts"],
+["ft","Full-time","When the match ends"],
+["et","Extra time","When extra time begins"],
+["red","Sending-off","When a red card is recorded"],
+["goal","Goals","When a goal is recorded"],
+["teamnews","Team news","Player availability and injury updates"]
+];
+const row=(id,label,desc)=>'<button type="button" data-kind="'+id+'" aria-pressed="'+(k.includes(id)?"true":"false")+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 2px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--tx);text-align:left"><span style="display:block;min-width:0"><b style="display:block;font-size:14px">'+label+'</b><small style="display:block;color:var(--mu);font-size:11px;line-height:1.35;margin-top:2px">'+desc+'</small></span><span aria-hidden="true" style="flex:none;width:44px;height:26px;border-radius:99px;background:'+(k.includes(id)?"#238b55":"#888")+';padding:3px;box-sizing:border-box;transition:background .15s"><span style="display:block;width:20px;height:20px;border-radius:50%;background:white;margin-left:'+(k.includes(id)?"18px":"0")+';transition:margin .15s"></span></span></button>';
 const d=document.createElement("div");d.id="alsheet";d.style.cssText="position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center";
-d.innerHTML='<div style="width:100%;max-width:520px;background:var(--card);color:var(--tx);border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));font:500 13px system-ui"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">Alert settings</b><button data-alclose style="background:none;border:0;color:var(--mu);font-size:22px;min-width:40px;min-height:40px">\u2715</button></div>'
-+'<div class="s" style="margin:10px 0 6px">Tell me about</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+tg("goal","⚽ Goals")+tg("pre","1 hour before")+tg("ko","Kick-off")+tg("lineup","Starting lineups")+tg("ht","Half-time")+tg("2h","Second-half kick-off")+tg("et","Extra time")+tg("red","Sending-off")+tg("teamnews","Team news")+"</div>"+'<div class="s" style="margin-top:9px;font-size:11px">Top news alerts are coming soon; FootIQ does not have a connected news-alert feed yet.</div>'
-+'<div class="s" style="margin:14px 0 4px">Teams you follow</div><div>'+(f.length?esc2(f.join(", ")):"None yet. Tap the \u2606 on a match or team page.")+"</div>"
-+'<button data-altest style="width:100%;margin-top:16px;padding:12px;border-radius:12px;border:0;background:var(--ac);color:#fff;font:800 14px system-ui">Send me a test alert</button><div id="altestmsg" class="s" style="margin-top:8px;min-height:18px"></div>'
-+'<div class="s" style="margin-top:8px;font-size:11px;line-height:1.4">No sound? Phones play no sound in silent mode. Also check Settings, then Notifications, then your browser or FootIQ, and make sure sound is on.</div></div>';
+d.innerHTML='<div style="width:100%;max-width:520px;max-height:84vh;overflow:auto;background:var(--card);color:var(--tx);border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));font:500 13px system-ui"><div style="display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--card);padding-bottom:10px;z-index:1"><b style="font-size:17px">Notification types</b><button data-alclose style="background:none;border:0;color:var(--mu);font-size:22px;min-width:40px;min-height:40px">\u2715</button></div><div class="s" style="margin:0 0 8px">Choose exactly which alerts you want. Switch any item off to stop receiving that type.</div><div>'+rows.map(x=>row(...x)).join("")+'</div><div class="s" style="margin:12px 0 4px">Teams you follow</div><div>'+(f.length?esc2(f.join(", ")):"None yet. Tap the ☆ on a match or team page.")+'</div><div class="s" style="margin-top:12px;font-size:11px;line-height:1.4">Phone notification sounds are controlled by your Android notification settings. Turning a type off here stops that type of alert.</div><button data-altest style="width:100%;margin-top:14px;padding:12px;border-radius:12px;border:0;background:var(--ac);color:#fff;font:800 14px system-ui">Send a test alert</button><div id="altestmsg" class="s" style="margin-top:8px;min-height:18px"></div></div>';
 document.body.appendChild(d)}
 async function sendTest(){const m=document.getElementById("altestmsg");const say=x=>{if(m)m.textContent=x};
 try{if(!canPush()||Notification.permission!=="granted"){say("Turn on phone alerts first (the Get phone alerts button).");return}
@@ -878,7 +887,7 @@ document.addEventListener("click",e=>{const l=e.target.closest("[data-lnow]"),a=
 if(st){openSet();return}
 if(cl2||(e.target.id==="alsheet")){const s=document.getElementById("alsheet");if(s)s.remove();return}
 if(kk){const k=kk.dataset.kind;let cur=kinds();cur=cur.indexOf(k)>=0?cur.filter(x=>x!==k):cur.concat([k]);try{localStorage.setItem("fiq_kinds",JSON.stringify(cur))}catch(x){}
-kk.classList.toggle("on",cur.indexOf(k)>=0);if(alOn()&&canPush()&&Notification.permission==="granted")pushSync(false);return}
+kk.setAttribute("aria-pressed",cur.indexOf(k)>=0?"true":"false");const yes=cur.indexOf(k)>=0;kk.querySelector("span[aria-hidden]")?.style.setProperty("background",yes?"#238b55":"#888");const knob=kk.querySelector("span[aria-hidden] span");if(knob)knob.style.marginLeft=yes?"18px":"0";if(alOn()&&canPush()&&Notification.permission==="granted")pushSync(false);return}
 if(tt){sendTest();return}
 if(l){window.__lvTog();return}
 if(a){let on=window.__phoneNeed()&&alOn()?true:!alOn();try{localStorage.setItem("fiq_alerts",on?"1":"0")}catch(x){}
