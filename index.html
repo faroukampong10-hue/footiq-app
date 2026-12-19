@@ -871,23 +871,22 @@ async function pushOff(){try{if(!canPush())return;const reg=await navigator.serv
 setTimeout(()=>{if(alOn()&&canPush()&&Notification.permission==="granted")pushSync(false)},6000);
 
 
-function footiqPlaySound(force){
+function footiqPlaySound(force,kind){
  try{
-  if(!force&&g("fiq_sound")==="0")return;
+  const enabled=()=>{try{return JSON.parse(localStorage.getItem("fiq_sound_events")||"{}")}catch(e){return {}}};
+  const map={lineup:"status",pre:"status",ko:"status",ht:"status",2h:"status",et:"status",ft:"ended",goal:"goal",red:"red",teamnews:"news",topnews:"news"};
+  const group=map[kind]||kind||"goal",prefs=enabled();
+  if(!force&&(localStorage.getItem("fiq_sound")==="0"||localStorage.getItem("fiq_sound_master")==="0"||prefs[group]===false))return;
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  const c=new AC(),o=c.createOscillator(),gain=c.createGain();
-  o.type="sine";o.frequency.setValueAtTime(740,c.currentTime);
-  o.frequency.setValueAtTime(980,c.currentTime+.11);
-  gain.gain.setValueAtTime(.0001,c.currentTime);
-  gain.gain.exponentialRampToValueAtTime(.12,c.currentTime+.025);
-  gain.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.28);
-  o.connect(gain);gain.connect(c.destination);o.start();o.stop(c.currentTime+.3);
-  o.onended=()=>c.close();
+  const c=new AC(),notes={status:[560,700],ended:[700,520],goal:[740,980,1180],disallowed:[520,390],red:[420,260],news:[820,820]},seq=notes[group]||notes.goal;
+  const gain=c.createGain();gain.gain.setValueAtTime(.0001,c.currentTime);gain.gain.exponentialRampToValueAtTime(.11,c.currentTime+.025);gain.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.48);gain.connect(c.destination);
+  seq.forEach((hz,i)=>{const o=c.createOscillator();o.type="sine";o.frequency.value=hz;o.connect(gain);o.start(c.currentTime+i*.12);o.stop(c.currentTime+i*.12+.13)});
+  setTimeout(()=>c.close(),800);
  }catch(e){}
 }
 window.__footiqPlaySound=footiqPlaySound;
 function toast(title,body,go){
-if(!document.hidden)footiqPlaySound(false);if(!box){box=document.createElement("div");box.style.cssText="position:fixed;left:12px;right:12px;top:12px;z-index:99;display:none;padding:12px 14px;border-radius:14px;background:var(--card);color:var(--tx);border:1.5px solid var(--ac);box-shadow:0 6px 24px rgba(0,0,0,.35);font:600 13px system-ui;cursor:pointer";box.addEventListener("click",()=>{box.style.display="none";if(box._go){S.tab="scores";window.__sc.day0();render()}});document.body.appendChild(box)}
+if(!document.hidden){const z=(String(title||"")+" "+String(body||"")).toLowerCase();const kind=/red card|sending.off|sent off/.test(z)?"red":/full.time|match ended|finished/.test(z)?"ended":/goal/.test(z)?"goal":/news|headline/.test(z)?"news":/lineup|kick.off|half.time|extra time/.test(z)?"status":"goal";footiqPlaySound(false,kind)}if(!box){box=document.createElement("div");box.style.cssText="position:fixed;left:12px;right:12px;top:12px;z-index:99;display:none;padding:12px 14px;border-radius:14px;background:var(--card);color:var(--tx);border:1.5px solid var(--ac);box-shadow:0 6px 24px rgba(0,0,0,.35);font:600 13px system-ui;cursor:pointer";box.addEventListener("click",()=>{box.style.display="none";if(box._go){S.tab="scores";window.__sc.day0();render()}});document.body.appendChild(box)}
 box._go=go;box.innerHTML='<div style="font-weight:800">'+esc2(title)+'</div><div class="s" style="margin-top:2px">'+esc2(body||"")+"</div>";box.style.display="block";clearTimeout(tmr);tmr=setTimeout(()=>{box.style.display="none"},7000);
 try{if(navigator.vibrate)navigator.vibrate([120,60,120])}catch(e){}
 try{if(document.hidden&&window.Notification&&Notification.permission==="granted")new Notification(title,{body:body||"",tag:title})}catch(e){}}
@@ -967,11 +966,18 @@ function sheetHTML(){const f=favs();
 return '<div style="width:100%;max-width:520px;max-height:90vh;overflow:auto;background:var(--card);color:var(--tx);border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));font:500 14px system-ui">'
 +'<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Settings</b><button data-setclose style="background:none;border:0;color:var(--mu);font-size:22px;min-width:40px;min-height:40px">\u2715</button></div>'
 +sec("Appearance")+'<div style="display:flex;gap:8px">'+seg("auto","Auto",theme()==="auto")+seg("light","Light",theme()==="light")+seg("dark","Dark",theme()==="dark")+"</div>"
-+sec("Notification sound")+'<div class="s" style="line-height:1.4;margin-bottom:8px">Choose whether FootIQ plays a short sound for alerts while the app is open.</div><div style="display:flex;gap:8px">'+'<div style="display:flex;gap:8px"><button data-sound-set="sound-on" style="flex:1;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:'+(g("fiq_sound")==="0"?"none":"var(--ac)")+';color:'+(g("fiq_sound")==="0"?"var(--tx)":"#fff")+';font:700 13px system-ui">Sound on</button><button data-sound-set="sound-off" style="flex:1;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:'+(g("fiq_sound")==="0"?"var(--ac)":"none")+';color:'+(g("fiq_sound")==="0"?"#fff":"var(--tx)")+';font:700 13px system-ui">Sound off</button></div>'+btn('data-sound-preview="1"',"Preview sound")+btn('data-inbox-open="1"',"Open FootIQ notification centre")
++sec("Notification sounds")+btn('data-sounds-open="1"',"Open notification sound settings")+btn('data-inbox-open="1"',"Open FootIQ notification centre")
 +sec("Notifications")+'<div class="s" style="line-height:1.4">Phone alerts: '+esc2(phoneStatus())+"</div>"+btn('data-al="1"',(g("fiq_alerts")==="0"?"Turn phone alerts on":"Turn phone alerts off"))+btn('data-opena="1"',"Notification types and test alert")
 +sec("Teams you follow")+(f.length?'<div style="display:flex;flex-wrap:wrap;gap:8px">'+f.map((n,i)=>'<button data-favdel="'+i+'" style="padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--tx);font:600 13px system-ui">'+esc2(n)+' \u2715</button>').join("")+"</div>":'<div class="s">None yet. Tap the \u2606 on a team or match page.</div>')
 +sec("Welcome guide")+btn('data-welopen="1"',"Show welcome guide")+sec("About")+'<div class="s" style="line-height:1.5">Data updated: '+esc2(AS||"just now")+'.<br>Scores and lineups from API-Football and football-data.org. Predictions are statistical estimates, not betting advice.</div>'
 +btn('data-reload="1"',"Reload latest data")+btn('data-clearall="1"',"Clear saved data on this device")+"</div>"}
+function soundPrefs(){try{return JSON.parse(g("fiq_sound_events")||"{}")}catch(e){return {}}}
+const soundRows=[["status","Match status","Kick-off, half-time and extra time"],["ended","Match ended","Full-time and completed matches"],["goal","Goal","When a goal is recorded"],["disallowed","Goal disallowed","When a goal is ruled out"],["red","Sending-off","When a player is sent off"],["news","News","Team news and BBC Sport headlines"]];
+function soundPage(){const old=document.getElementById("fiq-sound-page");if(old)old.remove();const prefs=soundPrefs(),master=g("fiq_sound_master")!=="0";
+const d=document.createElement("div");d.id="fiq-sound-page";d.style.cssText="position:fixed;inset:0;z-index:140;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;font:500 14px system-ui";
+const row=(x)=>'<div style="display:flex;align-items:center;gap:12px;padding:15px 4px;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><b style="font-size:15px">'+x[1]+'</b><div class="s" style="margin-top:3px">'+x[2]+'</div></div><button data-sound-preview-kind="'+x[0]+'" aria-label="Preview '+x[1]+' sound" style="width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:18px">▶</button><button data-sound-event="'+x[0]+'" aria-label="Toggle '+x[1]+' sound" aria-pressed="'+(prefs[x[0]]===false?"false":"true")+'" style="width:48px;height:28px;border:0;border-radius:30px;padding:3px;background:'+(prefs[x[0]]===false?"#777":"#238b55")+'"><span style="display:block;width:22px;height:22px;border-radius:50%;background:#fff;margin-left:'+(prefs[x[0]]===false?"0":"20px")+'"></span></button></div>';
+d.innerHTML='<header style="display:flex;align-items:center;gap:14px;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;border-bottom:1px solid var(--line)"><button data-sounds-back aria-label="Back" style="border:0;background:none;color:var(--tx);font-size:27px;padding:0 5px">‹</button><b style="font-size:21px">Notification sounds</b></header><div style="overflow:auto;flex:1;padding:0 16px calc(20px + env(safe-area-inset-bottom))"><div style="font-weight:700;color:var(--mu);padding:18px 0 10px">Default</div><div style="display:flex;align-items:center;justify-content:space-between;padding:15px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div><b style="font-size:15px">Use the event sounds</b><div class="s">Each event has a fitting sound.</div></div><button data-sound-master aria-label="Toggle event sounds" aria-pressed="'+(master?"true":"false")+'" style="width:48px;height:28px;border:0;border-radius:30px;padding:3px;background:'+(master?"#238b55":"#777")+'"><span style="display:block;width:22px;height:22px;border-radius:50%;background:#fff;margin-left:'+(master?"20px":"0")+'"></span></button></div>'+soundRows.map(row).join("")+'<div style="padding:18px 0 6px;color:var(--mu);font-weight:700">Sound behaviour</div><div class="s" style="line-height:1.5;padding:8px 0">These controls change sounds played while FootIQ is open. Phone alerts received while FootIQ is closed use Android notification settings.</div></div>';
+document.body.appendChild(d)}
 function openSettings(){closeSettings();const d=document.createElement("div");d.id="setsheet";d.style.cssText="position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center";d.innerHTML=sheetHTML();document.body.appendChild(d)}
 function closeSettings(){const d=document.getElementById("setsheet");if(d)d.remove()}
 function refresh(){const d=document.getElementById("setsheet");if(d)d.innerHTML=sheetHTML()}
@@ -984,6 +990,11 @@ d.innerHTML='<div style="width:100%;max-width:520px;background:var(--card);color
 +row("Star a team to get alerts","Tap \u2606 on a team or match, then open Settings to turn on phone alerts. On iPhone, add FootIQ to your Home Screen first.")
 +btn('data-welclose="1"',"Get started",true)+"</div>";document.body.appendChild(d)}
 document.addEventListener("click",e=>{const t=e.target;
+if(t.closest("[data-sounds-open]")){closeSettings();soundPage();return}
+if(t.closest("[data-sounds-back]")){const p=document.getElementById("fiq-sound-page");if(p)p.remove();openSettings();return}
+const sm=t.closest("[data-sound-master]");if(sm){s("fiq_sound_master",sm.getAttribute("aria-pressed")==="true"?"0":"1");soundPage();return}
+const se=t.closest("[data-sound-event]");if(se){const p=soundPrefs();p[se.dataset.soundEvent]=p[se.dataset.soundEvent]===false?true:false;s("fiq_sound_events",JSON.stringify(p));soundPage();return}
+const sp=t.closest("[data-sound-preview-kind]");if(sp){if(window.__footiqPlaySound)window.__footiqPlaySound(true,sp.dataset.soundPreviewKind);return}
 if(t.closest("[data-settings]")){openSettings();return}
 if(t.closest("[data-setclose]")||t.id==="setsheet"){closeSettings();return}
 if(t.closest("[data-welopen]")){closeSettings();welcome();return}
