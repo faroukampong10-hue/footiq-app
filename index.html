@@ -797,13 +797,14 @@ d.innerHTML='<div style="width:100%;max-width:520px;max-height:88vh;overflow:aut
 +(r.player_id?'<img src="https://media.api-sports.io/football/players/'+r.player_id+'.png" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--card)" onerror="this.remove()">':"")+"</div>"
 +'<div style="min-width:0"><div style="font-size:20px;font-weight:800">'+esc2(r.player)+'</div><div class="s" style="margin-top:2px">'+esc2([r.position,r.age?r.age+" yrs":"",r.nationality].filter(Boolean).join(" \u00b7 "))+'</div>'
 +'<div style="display:flex;align-items:center;gap:6px;margin-top:6px">'+bd(club,20)+"<b>"+esc2(club)+"</b></div></div></div>"
-+'<div class="s" style="margin:14px 0 8px">'+esc2(LG[K]?LG[K].name:"")+" \u00b7 No. "+r.rank+" in the scoring table</div>"
++'<div class="s" style="margin:14px 0 8px">'+esc2((()=>{const lk=Object.keys(CMPX).find(x=>CMPX[x]===r.comp)||K;return LG[lk]?LG[lk].name:""})())+" \u00b7 No. "+r.rank+" in the scoring table</div>"
 +'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+tile(g,"Goals")+tile(r.assists,"Assists")+tile(r.apps,"Appearances")
 +tile(m?m.toLocaleString():null,"Minutes")+tile(p90,"Goals per 90")+tile(r.rating!=null?Number(r.rating).toFixed(2):null,"Average rating")
 +tile(r.shots,"Shots")+tile(acc,"Shots on target")+tile(r.key_passes,"Key passes")
 +tile(r.pens,"Penalties scored")+tile(r.yellow,"Yellow cards")+tile(r.red,"Red cards")+"</div>"
 +'<div class="s" style="margin-top:12px;font-size:11px">Statistics for this league this season, from API-Football.</div></div>';
 document.body.appendChild(d)}
+window.__openPlayer=openPlayer;
 document.addEventListener("click",e=>{const pl=e.target.closest("[data-pl]");if(pl){const rows=TSC[CMPX[K]];const r=rows&&rows[+pl.dataset.pl];if(r)openPlayer(r);return}
 if(e.target.closest("[data-plclose]")||e.target.id==="plsheet"){const s=document.getElementById("plsheet");if(s)s.remove()}});
 async function scorers(){const el=document.getElementById("tscorers"),c=CMPX[K];if(!el||!c)return;
@@ -889,6 +890,41 @@ else pushOff();
 window.__paint()}
 const f=e.target.closest("[data-fav]");if(f)setTimeout(()=>{if(alOn()&&canPush()&&Notification.permission==="granted")pushSync(false)},500)});
 setTimeout(poll,4000)})();
+/* FootIQ step K: search for teams, leagues and players */
+(function(){
+const fold=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+const RR=render;
+render=function(){RR();try{if(S.tab==="home"||S.tab==="scores"){const v=document.getElementById("v");if(v&&!v.querySelector(".sbar"))v.insertAdjacentHTML("afterbegin",'<button class="sbar" data-search aria-label="Search" style="display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--mu);font:500 14px system-ui;text-align:left;min-height:46px"><span style="font-size:16px">\u{1F50D}</span>Search teams, players, leagues</button>')}}catch(e){}};
+let ov=null,tmr=0,seq=0,TM=[],PL=[];
+function closeS(){if(ov){ov.remove();ov=null}document.body.style.overflow=""}
+const row=(attr,left,title,sub)=>'<button '+attr+' style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--tx);min-height:52px;font:500 14px system-ui">'+left+'<span style="flex:1;min-width:0"><b style="font-size:14px">'+esc2(title)+'</b><div class="s" style="font-size:12px">'+esc2(sub)+"</div></span></button>";
+const head=x=>'<div class="s" style="margin:16px 0 2px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:11px">'+x+"</div>";
+function openS(){closeS();ov=document.createElement("div");ov.id="sov";ov.style.cssText="position:fixed;inset:0;z-index:120;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;font:500 14px system-ui";
+ov.innerHTML='<div style="display:flex;gap:8px;align-items:center;padding:12px 12px 8px;padding-top:calc(12px + env(safe-area-inset-top))"><input id="sin" type="search" placeholder="Search teams, players, leagues" autocomplete="off" enterkeyhint="search" style="flex:1;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:500 16px system-ui"><button data-sclose style="background:none;border:0;color:var(--ac);font:700 14px system-ui;padding:10px 4px;min-height:44px">Cancel</button></div><div id="sres" style="flex:1;overflow:auto;padding:4px 12px calc(20px + env(safe-area-inset-bottom))"></div>';
+document.body.appendChild(ov);document.body.style.overflow="hidden";const i=document.getElementById("sin");
+i.addEventListener("input",()=>{clearTimeout(tmr);tmr=setTimeout(()=>run(i.value),180)});i.addEventListener("keydown",e=>{if(e.key==="Escape")closeS()});run("");setTimeout(()=>i.focus(),50)}
+function leagueRows(keys){return keys.map(k=>row('data-sl="'+k+'"',lgo(CMPX[k],26)||"",LG[k].name,Object.keys(LG[k].ts).length+" teams")).join("")}
+function run(q){const el=document.getElementById("sres");if(!el)return;const f=fold(q),my=++seq;
+if(!f){el.innerHTML=head("Leagues")+leagueRows(Object.keys(LG));return}
+const lk=Object.keys(LG).filter(k=>fold(LG[k].name).indexOf(f)>=0);
+TM=[];Object.keys(LG).forEach(k=>{const cd=LG[k].codes||{};Object.keys(LG[k].ts).forEach(t=>{const n=fold(t),c=fold(cd[t]);if(n.indexOf(f)>=0||c===f)TM.push({k,t,s:n.indexOf(f)===0||c===f?0:1})})});
+TM.sort((a,b)=>a.s-b.s||a.t.localeCompare(b.t));TM=TM.slice(0,12);
+const base=(lk.length?head("Leagues")+leagueRows(lk):"")+(TM.length?head("Teams")+TM.map((x,i)=>row('data-st="'+i+'"',bd(x.t,28),x.t,LG[x.k].name)).join(""):"");
+el.innerHTML=base+(f.length>=2?head("Players")+'<div class="s" style="padding:8px 4px">Searching\u2026</div>':"");
+if(f.length<2)return;
+const clean=q.replace(/[%,()*\\]/g,"").trim();
+fetch(SB.url+"/rest/v1/top_scorers?select=comp,rank,player_id,player,team,goals,assists,pens,apps,age,nationality,position,minutes,rating,shots,shots_on,key_passes,yellow,red&player=ilike.*"+encodeURIComponent(clean)+"*&order=goals.desc&limit=8",{headers:{apikey:SB.key}}).then(r=>r.ok?r.json():[]).then(j=>{if(my!==seq||!ov)return;PL=Array.isArray(j)?j:[];
+const html=PL.length?PL.map((p,i)=>row('data-sp="'+i+'"',bd(window.__sc.cl(p.team||""),28),p.player,(window.__sc.cl(p.team||""))+" \u00b7 "+p.goals+" goals")).join(""):'<div class="s" style="padding:8px 4px">No scorers match. Players outside each league\u2019s top 20 are not searchable yet.</div>';
+const e2=document.getElementById("sres");if(e2)e2.innerHTML=base+head("Players")+html}).catch(()=>{if(my===seq){const e2=document.getElementById("sres");if(e2)e2.innerHTML=base+head("Players")+'<div class="s" style="padding:8px 4px">Player search needs a connection.</div>'}});
+if(!lk.length&&!TM.length&&false)el.innerHTML=""}
+document.addEventListener("click",e=>{
+if(e.target.closest("[data-search]")){openS();return}
+if(e.target.closest("[data-sclose]")){closeS();return}
+const sl=e.target.closest("[data-sl]"),st=e.target.closest("[data-st]"),sp=e.target.closest("[data-sp]");
+if(sl){closeS();switchLeague(sl.dataset.sl);S.tab="table";window.scrollTo(0,0);render();return}
+if(st){const x=TM[+st.dataset.st];if(!x)return;closeS();if(K!==x.k)switchLeague(x.k);S.team=x.t;S.tab="team";window.scrollTo(0,0);render();return}
+if(sp){const p=PL[+sp.dataset.sp];if(!p)return;closeS();if(window.__openPlayer)window.__openPlayer(p)}});
+})();
 init();
 </script>
 </body>
