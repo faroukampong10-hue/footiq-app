@@ -833,7 +833,7 @@ document.addEventListener("click",e=>{const n=e.target.closest("[data-nf]"),s=e.
 const norm=x=>{x=String(x||"");return x==="Paris FC"?x:x.replace(/ (FC|AFC|CF)$/,"")};
 const favs=()=>{try{return JSON.parse(localStorage.getItem("fiq_fav")||"[]")}catch(e){return[]}};
 const alOn=()=>{try{return localStorage.getItem("fiq_alerts")!=="0"}catch(e){return true}};
-const ALL=["goal","pre","ko","ft","lineup","ht","2h","et","teamnews","red"];const kinds=()=>{try{const k=JSON.parse(localStorage.getItem("fiq_kinds")||"null");return Array.isArray(k)?Array.from(new Set(k.filter(x=>ALL.indexOf(x)>=0))):ALL.slice()}catch(e){return ALL.slice()}};
+const ALL=["goal","pre","ko","ft","lineup","ht","2h","et","teamnews","red","topnews"];const kinds=()=>{try{const k=JSON.parse(localStorage.getItem("fiq_kinds")||"null");return Array.isArray(k)?Array.from(new Set(k.filter(x=>ALL.indexOf(x)>=0))):ALL.slice()}catch(e){return ALL.slice()}};
 const LIVE=s=>window.__sc.LIVE(s),cl=x=>window.__sc.cl(x);
 let seen=null,last=0,box=null,tmr=0;
 const b64=s=>{const p="=".repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(Array.from(r).map(c=>c.charCodeAt(0)))};
@@ -855,7 +855,8 @@ const rows=[
 ["et","Extra time","When extra time begins"],
 ["red","Sending-off","When a red card is recorded"],
 ["goal","Goals","When a goal is recorded"],
-["teamnews","Team news","Player availability and injury updates"]
+["teamnews","Team news","Player availability and injury updates"],
+["topnews","Top football news","New headlines from BBC Sport football"]
 ];
 const row=(id,label,desc)=>'<button type="button" data-kind="'+id+'" aria-pressed="'+(k.includes(id)?"true":"false")+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 2px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--tx);text-align:left"><span style="display:block;min-width:0"><b style="display:block;font-size:14px">'+label+'</b><small style="display:block;color:var(--mu);font-size:11px;line-height:1.35;margin-top:2px">'+desc+'</small></span><span aria-hidden="true" style="flex:none;width:44px;height:26px;border-radius:99px;background:'+(k.includes(id)?"#238b55":"#888")+';padding:3px;box-sizing:border-box;transition:background .15s"><span style="display:block;width:20px;height:20px;border-radius:50%;background:white;margin-left:'+(k.includes(id)?"18px":"0")+';transition:margin .15s"></span></span></button>';
 const d=document.createElement("div");d.id="alsheet";d.style.cssText="position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center";
@@ -904,7 +905,7 @@ setTimeout(poll,4000)})();
 (function(){
 const fold=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const RR=render;
-render=function(){RR();try{if(S.tab!=="match"){const v=document.getElementById("v");if(v&&!v.querySelector(".sbar"))v.insertAdjacentHTML("afterbegin",'<div class="sbar" style="display:flex;gap:8px;margin:0 0 12px"><button data-search aria-label="Search" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--mu);font:500 14px system-ui;text-align:left;min-height:46px"><span style="font-size:16px">\u{1F50D}</span>Search teams, players, leagues</button><button data-settings aria-label="Settings" style="width:46px;flex:none;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:19px;min-height:46px">\u2699</button></div>')}}catch(e){}};
+render=function(){RR();try{if(S.tab!=="match"){const v=document.getElementById("v");if(v&&!v.querySelector(".sbar"))v.insertAdjacentHTML("afterbegin",'<div class="sbar" style="display:flex;gap:8px;margin:0 0 12px"><button data-search aria-label="Search" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--mu);font:500 14px system-ui;text-align:left;min-height:46px"><span style="font-size:16px">\u{1F50D}</span>Search teams, players, leagues</button><button data-inbox aria-label="Notifications" style="position:relative;width:46px;flex:none;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:19px;min-height:46px">\u{1F514}<i id="fiq-unread-dot" style="display:none;position:absolute;right:7px;top:7px;width:8px;height:8px;border-radius:50%;background:#e34b4b"></i></button><button data-settings aria-label="Settings" style="width:46px;flex:none;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:19px;min-height:46px">\u2699</button></div>')}}catch(e){}};
 let ov=null,tmr=0,seq=0,TM=[],PL=[];
 function closeS(){if(ov){ov.remove();ov=null}document.body.style.overflow=""}
 const row=(attr,left,title,sub)=>'<button '+attr+' style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--tx);min-height:52px;font:500 14px system-ui">'+left+'<span style="flex:1;min-width:0"><b style="font-size:14px">'+esc2(title)+'</b><div class="s" style="font-size:12px">'+esc2(sub)+"</div></span></button>";
@@ -978,6 +979,24 @@ const ca=t.closest("[data-clearall]");if(ca){if(ca.dataset.sure!=="1"){ca.datase
 setTimeout(()=>{if(!g("fiq_welcome")&&!g("fiq_fav")&&!g("fiq_alerts")&&!g("fiq_kinds")&&!g("fiq_s"))welcome();else s("fiq_welcome","1")},1800);
 })();
 init();
+
+/* FootIQ own notification inbox: persistent event history with device-local read state. */
+(function(){
+ const readIds=()=>{try{return new Set(JSON.parse(localStorage.getItem("fiq_notif_read")||"[]").map(String))}catch(e){return new Set()}};
+ const saveRead=x=>{try{localStorage.setItem("fiq_notif_read",JSON.stringify(Array.from(x).slice(-300)))}catch(e){}};
+ async function getRows(){const r=await fetch(SB.url+"/rest/v1/footiq_notifications?select=id,kind,title,body,url,created_at&order=created_at.desc&limit=60",{headers:{apikey:SB.key}});if(!r.ok)throw new Error("Could not load notifications ("+r.status+")");return await r.json()}
+ function refreshDot(){const dot=document.getElementById("fiq-unread-dot");if(!dot)return;getRows().then(rows=>{const rd=readIds();dot.style.display=rows.some(x=>!rd.has(String(x.id)))?"block":"none"}).catch(()=>{dot.style.display="none"})}
+ async function openInbox(){const old=document.getElementById("fiq-inbox");if(old)old.remove();const d=document.createElement("div");d.id="fiq-inbox";d.style.cssText="position:fixed;inset:0;z-index:130;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;font:500 14px system-ui";d.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line)"><b style="font-size:18px">FootIQ notifications</b><button data-inbox-close style="border:0;background:none;color:var(--ac);font:700 14px system-ui;min-height:44px">Close</button></div><div style="padding:10px 16px;display:flex;justify-content:space-between;align-items:center"><span class="s">Your match alerts and football news</span><button data-inbox-read style="border:0;background:none;color:var(--ac);font:700 12px system-ui">Mark all read</button></div><div id="fiq-inbox-list" style="overflow:auto;flex:1;padding:0 14px calc(20px + env(safe-area-inset-bottom))"><div class="s">Loading notifications…</div></div>';document.body.appendChild(d);
+ try{const rows=await getRows(),rd=readIds(),el=document.getElementById("fiq-inbox-list");if(!el)return;if(!rows.length){el.innerHTML='<div class="note">No notifications yet. Match events and new BBC Sport headlines will appear here.</div>';return}
+ el.innerHTML=rows.map(x=>{const unread=!rd.has(String(x.id)),date=new Date(x.created_at);const when=Number.isNaN(date.getTime())?"":date.toLocaleString();const content='<div style="padding:12px 4px;border-bottom:1px solid var(--line);display:flex;gap:10px"><span style="width:8px;height:8px;border-radius:50%;background:'+(unread?"var(--ac)":"transparent")+';margin-top:6px;flex:none"></span><span style="min-width:0;flex:1"><b style="font-size:14px">'+esc2(x.title)+'</b><div class="s" style="margin-top:4px;line-height:1.4">'+esc2(x.body)+'</div><div class="s" style="font-size:10px;margin-top:6px">'+esc2(when)+' · '+esc2(String(x.kind||"").toUpperCase())+'</div>'+(x.url?'<a href="'+esc2(x.url)+'" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:7px;color:var(--ac);font-weight:700;text-decoration:none">Read story ↗</a>':"")+'</span></div>';return content}).join("");
+ }catch(e){const el=document.getElementById("fiq-inbox-list");if(el)el.innerHTML='<div class="note">'+esc2(e.message||"Could not load notifications. Check your connection.")+'</div>'}
+ refreshDot()
+ }
+ document.addEventListener("click",e=>{if(e.target.closest("[data-inbox]")){openInbox();return}if(e.target.closest("[data-inbox-close]")||e.target.id==="fiq-inbox"){const x=document.getElementById("fiq-inbox");if(x)x.remove();return}if(e.target.closest("[data-inbox-read]")){getRows().then(rows=>{const r=readIds();rows.forEach(x=>r.add(String(x.id)));saveRead(r);openInbox();refreshDot()}).catch(()=>{})}});
+ const oldRender=render;render=function(){oldRender();setTimeout(refreshDot,250)};
+ setInterval(refreshDot,60000);setTimeout(refreshDot,1500);
+})();
+
 </script>
 </body>
 </html>
