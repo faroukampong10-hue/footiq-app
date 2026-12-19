@@ -24,6 +24,7 @@ h1{margin:0;font-size:24px;font-weight:800}h1 b{color:var(--ac)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
 .h{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;font-weight:700}.h span{color:var(--ac);font-size:12px;font-weight:400}
 .bd{display:inline-block;flex:none;border-radius:50%;background:var(--line);border:1px solid var(--line);text-align:center;font-weight:700}
+.fpill.sel{outline:2px solid var(--tx);outline-offset:2px}
 .dot{display:inline-block;width:16px;height:16px;border-radius:50%;color:#fff;font:700 9px/16px system-ui;text-align:center;margin-left:2px}
 .W{background:#27ae60}.D{background:#6f7b75}.L{background:#c0392b}
 .bar{display:flex;gap:2px;border-radius:4px;overflow:hidden}.bar i{display:block}
@@ -424,7 +425,24 @@ return card('<div class="s" style="text-align:center;display:flex;align-items:ce
 function mdl(m){const k=KOF[m.comp],L=k&&LG[k];if(!L)return null;
 if(kind(m.status)!=="done"){const i=L.up.findIndex(u=>u[2]===m.home&&u[3]===m.away);return i>=0?{k,L,i,u:L.up[i]}:{k,L}}
 const i=L.res.findIndex(r=>r[1]===m.home&&r[2]===m.away);return{k,L,r:i>=0?L.res[i]:null,p:i>=0?L.mr[i]:null}}
-function ov(m){const x=mdl(m);if(!x)return'<div class="note">No model for this competition yet. Score and time only.</div>';
+
+let FSIDE=0,FSEL=0,FKEY="";
+const sd=s=>{const p=String(s).split("-");return p.length===3?(+p[2])+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+p[1]-1]:s};
+function formInner(m){const x=mdl(m),L=x&&x.L;if(!L||!L.res)return"";
+const day=String(m.utc||"").slice(0,10)||"9999",tm=[m.home,m.away],t=tm[FSIDE]||tm[0],cd=n=>(L.codes&&L.codes[n])||String(n).slice(0,3).toUpperCase();
+const rs=L.res.filter(r=>r[0]<day&&(r[1]===t||r[2]===t)).slice(-5).reverse();
+const out=r=>{const h=r[1]===t,a=h?r[3]:r[4],b=h?r[4]:r[3];return a>b?"W":a===b?"D":"L"},col={W:"var(--ac)",D:"var(--gr)",L:"var(--bad)"};
+const sw='<div style="display:flex;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:3px;margin-bottom:14px">'+tm.map((n,i)=>'<button data-fs="'+i+'" style="flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 6px;border-radius:11px;border:0;background:'+(i===FSIDE?"var(--card)":"none")+';box-shadow:'+(i===FSIDE?"0 0 0 1px var(--line)":"none")+';color:var(--tx);font:800 13px system-ui">'+bd(n,24)+"<span>"+esc2(cd(n))+"</span></button>").join("")+"</div>";
+if(!rs.length)return sw+'<div class="s">No earlier league results this season.</div>';
+const pills=rs.map((r,i)=>'<button class="fpill'+(i===FSEL?" sel":"")+'" data-fp="'+i+'" aria-label="Result '+(i+1)+": "+out(r)+'" style="width:34px;height:34px;border-radius:9px;border:0;background:'+col[out(r)]+';color:#fff;font:800 14px system-ui">'+out(r)+"</button>").join("");
+const cards=rs.map(r=>'<div style="flex:none;min-width:150px;scroll-snap-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 12px 8px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px">'+bd(r[1],28)+'<b style="font-size:19px;letter-spacing:1px">'+r[3]+" : "+r[4]+"</b>"+bd(r[2],28)+'</div><div class="s" style="font-size:11px;text-align:center;margin-top:6px">'+sd(r[0])+" \u00b7 "+(r[1]===t?"Home":"Away")+"</div></div>").join("");
+return sw+'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><b>Last '+rs.length+' matches</b><span style="display:flex;gap:6px">'+pills+'</span></div><div id="fscroll" style="display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px">'+cards+"</div>"}
+function formCard(m){const k=m.comp+"|"+m.home+"|"+m.away;if(k!==FKEY){FKEY=k;FSIDE=0;FSEL=0}const i=formInner(m);if(!i)return"";
+return hd("Form")+card('<div id="formcard">'+i+'</div><div class="s" style="font-size:11px;margin-top:8px">Results in this league this season, before this match.</div>')}
+document.addEventListener("click",e=>{const s=e.target.closest("[data-fs]");if(s&&S.mt){FSIDE=+s.dataset.fs;FSEL=0;const el=document.getElementById("formcard");if(el)el.innerHTML=formInner(S.mt);return}
+const p=e.target.closest("[data-fp]");if(p){FSEL=+p.dataset.fp;document.querySelectorAll(".fpill").forEach((b,i)=>b.classList.toggle("sel",i===FSEL));const sc=document.getElementById("fscroll"),c=sc&&sc.children[FSEL];if(c)sc.scrollTo({left:c.offsetLeft-sc.offsetLeft-4,behavior:"smooth"})}});
+function ov(m){return formCard(m)+ov0(m)}
+function ov0(m){const x=mdl(m);if(!x)return'<div class="note">No model for this competition yet. Score and time only.</div>';
 if(kind(m.status)!=="done"){if(!x.u)return'<div class="note">No prediction yet. football-data lists fixtures a day or two before the round.</div>';
 return detail(x.u).replace(/<button data-sim=[\s\S]*?<\/button>/,"")}
 if(!x.p)return'<div class="note">The model recap appears after the next data update (twice a day).</div>';
