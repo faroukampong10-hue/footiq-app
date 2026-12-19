@@ -942,7 +942,7 @@ return '<div style="width:100%;max-width:520px;max-height:90vh;overflow:auto;bac
 +sec("Appearance")+'<div style="display:flex;gap:8px">'+seg("auto","Auto",theme()==="auto")+seg("light","Light",theme()==="light")+seg("dark","Dark",theme()==="dark")+"</div>"
 +sec("Alerts")+'<div class="s" style="line-height:1.4">Phone alerts: '+esc2(phoneStatus())+"</div>"+btn('data-opena="1"',"Choose what to be told about")
 +sec("Teams you follow")+(f.length?'<div style="display:flex;flex-wrap:wrap;gap:8px">'+f.map((n,i)=>'<button data-favdel="'+i+'" style="padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--tx);font:600 13px system-ui">'+esc2(n)+' \u2715</button>').join("")+"</div>":'<div class="s">None yet. Tap the \u2606 on a team or match page.</div>')
-+sec("About")+'<div class="s" style="line-height:1.5">Data updated: '+esc2(AS||"just now")+'.<br>Scores and lineups from API-Football and football-data.org. Predictions are statistical estimates, not betting advice.</div>'
++sec("Welcome guide")+btn('data-welopen="1"',"Show welcome guide")+sec("About")+'<div class="s" style="line-height:1.5">Data updated: '+esc2(AS||"just now")+'.<br>Scores and lineups from API-Football and football-data.org. Predictions are statistical estimates, not betting advice.</div>'
 +btn('data-reload="1"',"Reload latest data")+btn('data-clearall="1"',"Clear saved data on this device")+"</div>"}
 function openSettings(){closeSettings();const d=document.createElement("div");d.id="setsheet";d.style.cssText="position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center";d.innerHTML=sheetHTML();document.body.appendChild(d)}
 function closeSettings(){const d=document.getElementById("setsheet");if(d)d.remove()}
@@ -957,6 +957,7 @@ d.innerHTML='<div style="width:100%;max-width:520px;background:var(--card);color
 document.addEventListener("click",e=>{const t=e.target;
 if(t.closest("[data-settings]")){openSettings();return}
 if(t.closest("[data-setclose]")||t.id==="setsheet"){closeSettings();return}
+if(t.closest("[data-welopen]")){closeSettings();welcome();return}
 if(t.closest("[data-welclose]")||t.id==="welsheet"){s("fiq_welcome","1");const w=document.getElementById("welsheet");if(w)w.remove();return}
 const th=t.closest("[data-theme-set]");if(th){const v=th.dataset.themeSet;s("fiq_theme",v);applyTheme(v);refresh();return}
 const fd=t.closest("[data-favdel]");if(fd){const a=favs();a.splice(+fd.dataset.favdel,1);s("fiq_fav",JSON.stringify(a));refresh();try{if(window.__pushSync&&g("fiq_alerts")!=="0")window.__pushSync(false)}catch(x){}try{render()}catch(x){}return}
