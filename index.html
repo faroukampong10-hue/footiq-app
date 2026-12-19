@@ -381,7 +381,7 @@ return'<div class="row" data-mt="'+esc2([m.comp,m.home,m.away,m.utc_date,m.statu
 function dayBar(){return'<div class="chips" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">'+[-2,-1,0,1,2,3,4,5,6,7].map(o=>'<button data-sd="'+o+'" class="'+(o===SD?"on":"")+'" style="flex:none;white-space:nowrap">'+dayLabel(o)+"</button>").join("")+"</div>"}
 const alOn=()=>{try{return localStorage.getItem("fiq_alerts")!=="0"}catch(e){return true}};
 const phoneNeed=()=>{try{return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&Notification.permission!=="granted"}catch(e){return false}};
-const ctl=n=>'<div class="chips" style="margin-top:6px"><button data-lnow class="'+(LVON?"on":"")+'">\u25cf Live now'+(n?" ("+n+")":"")+'</button><button data-al class="'+(alOn()?"on":"")+'">'+(alOn()?(phoneNeed()?"\ud83d\udd14 Get phone alerts":"\ud83d\udd14 Goal alerts on"):"\ud83d\udd15 Goal alerts off")+"</button><button data-alset>\u2699 Alert settings</button></div>";
+const ctl=n=>'<div class="chips" style="margin-top:6px"><button data-lnow class="'+(LVON?"on":"")+'">\u25cf Live now'+(n?" ("+n+")":"")+'</button></div>';
 window.__sc={LIVE:LIVE,cl:cl,day0:()=>{SD=0}};window.__phoneNeed=phoneNeed;window.__lvTog=()=>{LVON=!LVON;paint()};window.__paint=()=>paint();
 function paint(){const el=document.getElementById("sc");if(!el)return;const c=SC[SD];let h="";
 if(!c||!c.rows)h=c&&c.err?'<div class="note">Scores unavailable ('+esc2(c.err)+"). Trying again shortly.</div>":'<div class="s" style="margin-top:12px">Loading scores\u2026</div>';
@@ -888,7 +888,7 @@ else if(st==="unsupported")toast("Alerts while open only",/iPad|iPhone|iPod/.tes
 else if(st==="denied")toast("Notifications are blocked","Allow notifications for this site in your browser settings, then turn alerts on again.",false);
 else toast("Goal alerts on","Alerts show while FootIQ is open. Phone alerts could not be set up just now.",false)})}
 else pushOff();
-window.__paint()}
+window.__paint();try{if(window.__settingsRefresh)window.__settingsRefresh()}catch(x){}}
 const f=e.target.closest("[data-fav]");if(f)setTimeout(()=>{if(alOn()&&canPush()&&Notification.permission==="granted")pushSync(false)},500)});
 setTimeout(poll,4000)})();
 /* FootIQ step K: search for teams, leagues and players */
@@ -935,24 +935,25 @@ function applyTheme(x){const r=document.documentElement;if(x==="auto")r.removeAt
 const seg=(id,lab,on)=>'<button data-theme-set="'+id+'" style="flex:1;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:'+(on?"var(--ac)":"none")+';color:'+(on?"#fff":"var(--tx)")+';font:700 13px system-ui">'+lab+"</button>";
 const btn=(attr,txt,strong)=>'<button '+attr+' style="width:100%;margin-top:8px;padding:12px;border-radius:12px;border:'+(strong?"0":"1px solid var(--line)")+';background:'+(strong?"var(--ac)":"none")+';color:'+(strong?"#fff":"var(--tx)")+';font:700 14px system-ui">'+txt+"</button>";
 const sec=x=>'<div class="s" style="margin:18px 0 8px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:11px">'+x+"</div>";
-function phoneStatus(){try{if(g("fiq_alerts")==="0")return"Off";if(!("Notification" in window)||!("PushManager" in window))return"In-app alerts only (this browser cannot send phone alerts)";return Notification.permission==="granted"?"On: alerts reach your phone when FootIQ is closed":Notification.permission==="denied"?"Blocked in your browser settings":"Not set up yet. Open Scores and tap Get phone alerts"}catch(e){return"Unknown"}}
+function phoneStatus(){try{if(g("fiq_alerts")==="0")return"Off";if(!("Notification" in window)||!("PushManager" in window))return"In-app alerts only (this browser cannot send phone alerts)";return Notification.permission==="granted"?"On: alerts reach your phone when FootIQ is closed":Notification.permission==="denied"?"Blocked in your browser settings":"Not set up yet. Turn on phone alerts here in Settings"}catch(e){return"Unknown"}}
 function sheetHTML(){const f=favs();
 return '<div style="width:100%;max-width:520px;max-height:90vh;overflow:auto;background:var(--card);color:var(--tx);border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));font:500 14px system-ui">'
 +'<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Settings</b><button data-setclose style="background:none;border:0;color:var(--mu);font-size:22px;min-width:40px;min-height:40px">\u2715</button></div>'
 +sec("Appearance")+'<div style="display:flex;gap:8px">'+seg("auto","Auto",theme()==="auto")+seg("light","Light",theme()==="light")+seg("dark","Dark",theme()==="dark")+"</div>"
-+sec("Alerts")+'<div class="s" style="line-height:1.4">Phone alerts: '+esc2(phoneStatus())+"</div>"+btn('data-opena="1"',"Choose what to be told about")
++sec("Notifications")+'<div class="s" style="line-height:1.4">Phone alerts: '+esc2(phoneStatus())+"</div>"+btn('data-al="1"',(g("fiq_alerts")==="0"?"Turn phone alerts on":"Turn phone alerts off"))+btn('data-opena="1"',"Notification types and test alert")
 +sec("Teams you follow")+(f.length?'<div style="display:flex;flex-wrap:wrap;gap:8px">'+f.map((n,i)=>'<button data-favdel="'+i+'" style="padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--tx);font:600 13px system-ui">'+esc2(n)+' \u2715</button>').join("")+"</div>":'<div class="s">None yet. Tap the \u2606 on a team or match page.</div>')
 +sec("Welcome guide")+btn('data-welopen="1"',"Show welcome guide")+sec("About")+'<div class="s" style="line-height:1.5">Data updated: '+esc2(AS||"just now")+'.<br>Scores and lineups from API-Football and football-data.org. Predictions are statistical estimates, not betting advice.</div>'
 +btn('data-reload="1"',"Reload latest data")+btn('data-clearall="1"',"Clear saved data on this device")+"</div>"}
 function openSettings(){closeSettings();const d=document.createElement("div");d.id="setsheet";d.style.cssText="position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center";d.innerHTML=sheetHTML();document.body.appendChild(d)}
 function closeSettings(){const d=document.getElementById("setsheet");if(d)d.remove()}
 function refresh(){const d=document.getElementById("setsheet");if(d)d.innerHTML=sheetHTML()}
+window.__settingsRefresh=refresh;
 function welcome(){if(document.getElementById("welsheet"))return;const row=(a,b)=>'<div style="margin-top:12px"><b>'+a+'</b><div class="s" style="line-height:1.4;margin-top:2px">'+b+"</div></div>";
 const d=document.createElement("div");d.id="welsheet";d.style.cssText="position:fixed;inset:0;z-index:130;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center";
 d.innerHTML='<div style="width:100%;max-width:520px;background:var(--card);color:var(--tx);border-radius:18px 18px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));font:500 14px system-ui"><div style="font-size:22px;font-weight:800">Welcome to FootIQ</div><div class="s" style="margin-top:4px">Live football with predictions you can check.</div>'
 +row("Predictions next to the market","Every match shows our chances beside the bookmakers\u2019, and the Model tab tracks how accurate both have been.")
 +row("Live scores and lineups","Minute, goals, cards and lineups for every league we cover.")
-+row("Star a team to get alerts","Tap \u2606 on a team or match, then open Scores and tap Get phone alerts. On iPhone, add FootIQ to your Home Screen first.")
++row("Star a team to get alerts","Tap \u2606 on a team or match, then open Settings to turn on phone alerts. On iPhone, add FootIQ to your Home Screen first.")
 +btn('data-welclose="1"',"Get started",true)+"</div>";document.body.appendChild(d)}
 document.addEventListener("click",e=>{const t=e.target;
 if(t.closest("[data-settings]")){openSettings();return}
