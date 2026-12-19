@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1210">
+<script>try{var th=localStorage.getItem("fiq_theme");if(th==="light"||th==="dark")document.documentElement.setAttribute("data-theme",th)}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -871,7 +872,7 @@ if(LIVE(n.st)&&n.hg+n.ag>o.hg+o.ag){if(kinds().indexOf("goal")<0)return;const si
 else if(LIVE(o.st)&&n.st==="FINISHED"){if(kinds().indexOf("ft")>=0)toast("Full time",sc,true)}
 else if(!LIVE(o.st)&&n.st==="IN_PLAY"&&n.hg+n.ag===0&&kinds().indexOf("ko")>=0)toast("Kick-off",n.h+" v "+n.a,true)})}
 seen=cur}catch(e){}}
-window.__alertPoll=()=>{last=0;return poll()};
+window.__alertPoll=()=>{last=0;return poll()};window.__pushSync=pushSync;window.__pushOff=pushOff;window.__openAlertSettings=openSet;
 setInterval(poll,15000);
 document.addEventListener("click",e=>{const l=e.target.closest("[data-lnow]"),a=e.target.closest("[data-al]"),st=e.target.closest("[data-alset]"),kk=e.target.closest("[data-kind]"),tt=e.target.closest("[data-altest]"),cl2=e.target.closest("[data-alclose]");
 if(st){openSet();return}
@@ -894,7 +895,7 @@ setTimeout(poll,4000)})();
 (function(){
 const fold=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const RR=render;
-render=function(){RR();try{if(S.tab==="home"||S.tab==="scores"){const v=document.getElementById("v");if(v&&!v.querySelector(".sbar"))v.insertAdjacentHTML("afterbegin",'<button class="sbar" data-search aria-label="Search" style="display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--mu);font:500 14px system-ui;text-align:left;min-height:46px"><span style="font-size:16px">\u{1F50D}</span>Search teams, players, leagues</button>')}}catch(e){}};
+render=function(){RR();try{if(S.tab==="home"||S.tab==="scores"){const v=document.getElementById("v");if(v&&!v.querySelector(".sbar"))v.insertAdjacentHTML("afterbegin",'<div class="sbar" style="display:flex;gap:8px;margin:0 0 12px"><button data-search aria-label="Search" style="flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--mu);font:500 14px system-ui;text-align:left;min-height:46px"><span style="font-size:16px">\u{1F50D}</span>Search teams, players, leagues</button><button data-settings aria-label="Settings" style="width:46px;flex:none;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:19px;min-height:46px">\u2699</button></div>')}}catch(e){}};
 let ov=null,tmr=0,seq=0,TM=[],PL=[];
 function closeS(){if(ov){ov.remove();ov=null}document.body.style.overflow=""}
 const row=(attr,left,title,sub)=>'<button '+attr+' style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--tx);min-height:52px;font:500 14px system-ui">'+left+'<span style="flex:1;min-width:0"><b style="font-size:14px">'+esc2(title)+'</b><div class="s" style="font-size:12px">'+esc2(sub)+"</div></span></button>";
@@ -924,6 +925,46 @@ const sl=e.target.closest("[data-sl]"),st=e.target.closest("[data-st]"),sp=e.tar
 if(sl){closeS();switchLeague(sl.dataset.sl);S.tab="table";window.scrollTo(0,0);render();return}
 if(st){const x=TM[+st.dataset.st];if(!x)return;closeS();if(K!==x.k)switchLeague(x.k);S.team=x.t;S.tab="team";window.scrollTo(0,0);render();return}
 if(sp){const p=PL[+sp.dataset.sp];if(!p)return;closeS();if(window.__openPlayer)window.__openPlayer(p)}});
+})();
+/* FootIQ step L: settings page and first-run welcome */
+(function(){
+const g=k=>{try{return localStorage.getItem(k)}catch(e){return null}},s=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const favs=()=>{try{return JSON.parse(g("fiq_fav")||"[]")}catch(e){return[]}};
+const theme=()=>{const x=g("fiq_theme");return x==="light"||x==="dark"?x:"auto"};
+function applyTheme(x){const r=document.documentElement;if(x==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",x)}
+const seg=(id,lab,on)=>'<button data-theme-set="'+id+'" style="flex:1;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:'+(on?"var(--ac)":"none")+';color:'+(on?"#fff":"var(--tx)")+';font:700 13px system-ui">'+lab+"</button>";
+const btn=(attr,txt,strong)=>'<button '+attr+' style="width:100%;margin-top:8px;padding:12px;border-radius:12px;border:'+(strong?"0":"1px solid var(--line)")+';background:'+(strong?"var(--ac)":"none")+';color:'+(strong?"#fff":"var(--tx)")+';font:700 14px system-ui">'+txt+"</button>";
+const sec=x=>'<div class="s" style="margin:18px 0 8px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:11px">'+x+"</div>";
+function phoneStatus(){try{if(g("fiq_alerts")==="0")return"Off";if(!("Notification" in window)||!("PushManager" in window))return"In-app alerts only (this browser cannot send phone alerts)";return Notification.permission==="granted"?"On: alerts reach your phone when FootIQ is closed":Notification.permission==="denied"?"Blocked in your browser settings":"Not set up yet. Open Scores and tap Get phone alerts"}catch(e){return"Unknown"}}
+function sheetHTML(){const f=favs();
+return '<div style="width:100%;max-width:520px;max-height:90vh;overflow:auto;background:var(--card);color:var(--tx);border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));font:500 14px system-ui">'
++'<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Settings</b><button data-setclose style="background:none;border:0;color:var(--mu);font-size:22px;min-width:40px;min-height:40px">\u2715</button></div>'
++sec("Appearance")+'<div style="display:flex;gap:8px">'+seg("auto","Auto",theme()==="auto")+seg("light","Light",theme()==="light")+seg("dark","Dark",theme()==="dark")+"</div>"
++sec("Alerts")+'<div class="s" style="line-height:1.4">Phone alerts: '+esc2(phoneStatus())+"</div>"+btn('data-opena="1"',"Choose what to be told about")
++sec("Teams you follow")+(f.length?'<div style="display:flex;flex-wrap:wrap;gap:8px">'+f.map((n,i)=>'<button data-favdel="'+i+'" style="padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--tx);font:600 13px system-ui">'+esc2(n)+' \u2715</button>').join("")+"</div>":'<div class="s">None yet. Tap the \u2606 on a team or match page.</div>')
++sec("About")+'<div class="s" style="line-height:1.5">Data updated: '+esc2(AS||"just now")+'.<br>Scores and lineups from API-Football and football-data.org. Predictions are statistical estimates, not betting advice.</div>'
++btn('data-reload="1"',"Reload latest data")+btn('data-clearall="1"',"Clear saved data on this device")+"</div>"}
+function openSettings(){closeSettings();const d=document.createElement("div");d.id="setsheet";d.style.cssText="position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center";d.innerHTML=sheetHTML();document.body.appendChild(d)}
+function closeSettings(){const d=document.getElementById("setsheet");if(d)d.remove()}
+function refresh(){const d=document.getElementById("setsheet");if(d)d.innerHTML=sheetHTML()}
+function welcome(){if(document.getElementById("welsheet"))return;const row=(a,b)=>'<div style="margin-top:12px"><b>'+a+'</b><div class="s" style="line-height:1.4;margin-top:2px">'+b+"</div></div>";
+const d=document.createElement("div");d.id="welsheet";d.style.cssText="position:fixed;inset:0;z-index:130;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center";
+d.innerHTML='<div style="width:100%;max-width:520px;background:var(--card);color:var(--tx);border-radius:18px 18px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));font:500 14px system-ui"><div style="font-size:22px;font-weight:800">Welcome to FootIQ</div><div class="s" style="margin-top:4px">Live football with predictions you can check.</div>'
++row("Predictions next to the market","Every match shows our chances beside the bookmakers\u2019, and the Model tab tracks how accurate both have been.")
++row("Live scores and lineups","Minute, goals, cards and lineups for every league we cover.")
++row("Star a team to get alerts","Tap \u2606 on a team or match, then open Scores and tap Get phone alerts. On iPhone, add FootIQ to your Home Screen first.")
++btn('data-welclose="1"',"Get started",true)+"</div>";document.body.appendChild(d)}
+document.addEventListener("click",e=>{const t=e.target;
+if(t.closest("[data-settings]")){openSettings();return}
+if(t.closest("[data-setclose]")||t.id==="setsheet"){closeSettings();return}
+if(t.closest("[data-welclose]")||t.id==="welsheet"){s("fiq_welcome","1");const w=document.getElementById("welsheet");if(w)w.remove();return}
+const th=t.closest("[data-theme-set]");if(th){const v=th.dataset.themeSet;s("fiq_theme",v);applyTheme(v);refresh();return}
+const fd=t.closest("[data-favdel]");if(fd){const a=favs();a.splice(+fd.dataset.favdel,1);s("fiq_fav",JSON.stringify(a));refresh();try{if(window.__pushSync&&g("fiq_alerts")!=="0")window.__pushSync(false)}catch(x){}try{render()}catch(x){}return}
+if(t.closest("[data-opena]")){closeSettings();if(window.__openAlertSettings)window.__openAlertSettings();return}
+if(t.closest("[data-reload]")){location.reload();return}
+const ca=t.closest("[data-clearall]");if(ca){if(ca.dataset.sure!=="1"){ca.dataset.sure="1";ca.textContent="Tap again to confirm";ca.style.color="var(--bad)";return}
+(async()=>{try{if(window.__pushOff)await window.__pushOff()}catch(x){}try{Object.keys(localStorage).filter(k=>k.indexOf("fiq_")===0).forEach(k=>localStorage.removeItem(k))}catch(x){}location.reload()})()}});
+setTimeout(()=>{if(!g("fiq_welcome")&&!g("fiq_fav")&&!g("fiq_alerts")&&!g("fiq_kinds")&&!g("fiq_s"))welcome();else s("fiq_welcome","1")},1800);
 })();
 init();
 </script>
