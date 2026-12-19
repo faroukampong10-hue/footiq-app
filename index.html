@@ -874,7 +874,7 @@ setTimeout(()=>{if(alOn()&&canPush()&&Notification.permission==="granted")pushSy
 function footiqPlaySound(force,kind){
  try{
   const enabled=()=>{try{return JSON.parse(localStorage.getItem("fiq_sound_events")||"{}")}catch(e){return {}}};
-  const map={lineup:"status",pre:"status",ko:"status",ht:"status",2h:"status",et:"status",ft:"ended",goal:"goal",red:"red",teamnews:"news",topnews:"news"};
+  const map={lineup:"status",pre:"status",ko:"status",ht:"status","2h":"status",et:"status",ft:"ended",goal:"goal",red:"red",teamnews:"news",topnews:"news"};
   const group=map[kind]||kind||"goal",prefs=enabled();
   if(!force&&(localStorage.getItem("fiq_sound_master")==="0"||prefs[group]===false))return;
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
