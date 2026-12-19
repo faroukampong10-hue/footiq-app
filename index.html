@@ -157,7 +157,7 @@ function teamPage(){const x=T[S.team],ts=D.ts[S.team],si=(D.sim||{})[S.team]||nu
  const hm=sp(1),aw=sp(0),bar2=(l,v,c)=>'<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-top:7px"><div style="width:62px">'+l+'</div><div style="flex:1;height:8px;border-radius:4px;background:var(--line)"><div style="width:'+Math.min(v,150)/1.5+'%;height:8px;border-radius:4px;background:'+c+'"></div></div><b style="width:34px;text-align:right">'+v+"</b></div>";
  return '<button data-t="table" style="background:none;border:0;color:var(--ac);font:600 13px system-ui;padding:8px 0;min-height:44px">\u2039 Table</button>'
  +card('<div style="display:flex;align-items:center;gap:12px">'+bd(S.team,48)+'<div style="flex:1"><div style="font-size:18px;font-weight:800">'+S.team+'</div><div class="s">'+x.pos+'th \u00b7 '+x.Pts+' pts \u00b7 GD '+(x.GF-x.GA)+'</div></div></div><div style="margin-top:10px">'+dots(x.f)+'</div>')
- +hd("Model rating")+card(bar2("Attack",ts[3],"var(--ac)")+bar2("Defence",ts[4],"var(--bl)")+'<div class="s" style="margin-top:8px">100 is league average. Built from goals"+(ts[0]==null?"":" and shots")+" in earlier matches plus last season\u2019s points.</div>')
+ +'<div id="squad"></div>'+hd("Model rating")+card(bar2("Attack",ts[3],"var(--ac)")+bar2("Defence",ts[4],"var(--bl)")+'<div class="s" style="margin-top:8px">100 is league average. Built from goals"+(ts[0]==null?"":" and shots")+" in earlier matches plus last season\u2019s points.</div>')
  +hd("Per game")+'<div style="display:flex;gap:8px;margin-top:10px">'+[[(x.GF/g).toFixed(1),"Goals for"],[(x.GA/g).toFixed(1),"Goals against"]].concat(ts[0]==null?[]:[[ts[0],"Shots"],[ts[1],"On target"]]).map(a=>'<div class="card" style="flex:1;margin:0;text-align:center;padding:9px"><div style="font-weight:800;font-size:16px">'+a[0]+'</div><div class="s" style="font-size:10px">'+a[1]+"</div></div>").join("")+"</div>"
  +hd("Home and away")+card('<table><thead><tr><th class="t"></th><th>W</th><th>D</th><th>L</th><th>GF\u2013GA</th></tr></thead><tbody><tr><td class="t">Home</td><td>'+hm[0]+"</td><td>"+hm[1]+"</td><td>"+hm[2]+"</td><td>"+hm[3]+"\u2013"+hm[4]+'</td></tr><tr><td class="t">Away</td><td>'+aw[0]+"</td><td>"+aw[1]+"</td><td>"+aw[2]+"</td><td>"+aw[3]+"\u2013"+aw[4]+"</td></tr></tbody></table>")
  +(!si?"":hd("Season simulation")+card('<div style="display:flex;justify-content:space-around;text-align:center"><div><b style="font-size:17px">'+si[0]+'%</b><div class="s">Title</div></div><div><b style="font-size:17px">'+si[1]+'%</b><div class="s">Top 4</div></div><div><b style="font-size:17px">'+si[2]+'%</b><div class="s">Relegation</div></div></div><div class="s" style="text-align:center;margin-top:8px">Projected '+si[3]+" points</div>"))
@@ -787,6 +787,8 @@ return hd("Top scorers",LG[K]?LG[K].name:"")+card(rows.slice(0,n).map((r,ix)=>'<
  +'<div class="s" style="margin-top:6px;font-size:11px">Tap a player for details. Goals this season from API-Football, updated every few hours.</div>'}
 const dash=v=>v==null||v===""||Number.isNaN(v)?"\u2013":v;
 function openPlayer(r){const old=document.getElementById("plsheet");if(old)old.remove();
+if(r.rank==null){const f=(TSC[r.comp]||[]).find(x=>x.player_id===r.player_id);if(f)r=Object.assign({},r,f)}
+const sq=r.rank==null&&r.apps==null;
 const g=r.goals||0,m=r.minutes||0,p90=m>0?(g/m*90).toFixed(2):null,acc=r.shots>0&&r.shots_on!=null?Math.round(r.shots_on/r.shots*100)+"%":null;
 const tile=(v,l)=>'<div style="text-align:center;padding:10px 4px;border:1px solid var(--line);border-radius:12px"><b style="font-size:18px">'+dash(v)+'</b><div class="s" style="font-size:11px;margin-top:2px">'+l+"</div></div>";
 const ini=String(r.player||"?").split(/[ .]+/).filter(Boolean).slice(-1)[0].slice(0,2).toUpperCase();
@@ -798,12 +800,12 @@ d.innerHTML='<div style="width:100%;max-width:520px;max-height:88vh;overflow:aut
 +(r.player_id?'<img src="https://media.api-sports.io/football/players/'+r.player_id+'.png" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--card)" onerror="this.remove()">':"")+"</div>"
 +'<div style="min-width:0"><div style="font-size:20px;font-weight:800">'+esc2(r.player)+'</div><div class="s" style="margin-top:2px">'+esc2([r.position,r.age?r.age+" yrs":"",r.nationality].filter(Boolean).join(" \u00b7 "))+'</div>'
 +'<div style="display:flex;align-items:center;gap:6px;margin-top:6px">'+bd(club,20)+"<b>"+esc2(club)+"</b></div></div></div>"
-+'<div class="s" style="margin:14px 0 8px">'+esc2((()=>{const lk=Object.keys(CMPX).find(x=>CMPX[x]===r.comp)||K;return LG[lk]?LG[lk].name:""})())+" \u00b7 No. "+r.rank+" in the scoring table</div>"
-+'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+tile(g,"Goals")+tile(r.assists,"Assists")+tile(r.apps,"Appearances")
++'<div class="s" style="margin:14px 0 8px">'+esc2((()=>{const lk=Object.keys(CMPX).find(x=>CMPX[x]===r.comp)||K;return LG[lk]?LG[lk].name:""})())+(sq?(r.number?" \u00b7 No. "+r.number:"")+" \u00b7 Squad player":" \u00b7 No. "+r.rank+" in the scoring table")+"</div>"
++(sq?'<div class="card" style="margin:0;text-align:center"><div class="s">Season statistics are shown for the league\u2019s top scorers. This player is not in that list yet.</div></div>':'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'+tile(g,"Goals")+tile(r.assists,"Assists")+tile(r.apps,"Appearances")
 +tile(m?m.toLocaleString():null,"Minutes")+tile(p90,"Goals per 90")+tile(r.rating!=null?Number(r.rating).toFixed(2):null,"Average rating")
 +tile(r.shots,"Shots")+tile(acc,"Shots on target")+tile(r.key_passes,"Key passes")
-+tile(r.pens,"Penalties scored")+tile(r.yellow,"Yellow cards")+tile(r.red,"Red cards")+"</div>"
-+'<div class="s" style="margin-top:12px;font-size:11px">Statistics for this league this season, from API-Football.</div></div>';
++tile(r.pens,"Penalties scored")+tile(r.yellow,"Yellow cards")+tile(r.red,"Red cards")+"</div>")
++'<div class="s" style="margin-top:12px;font-size:11px">'+(sq?"Squad list":"Statistics for this league this season")+', from API-Football.</div></div>';
 document.body.appendChild(d)}
 window.__openPlayer=openPlayer;
 document.addEventListener("click",e=>{const pl=e.target.closest("[data-pl]");if(pl){const rows=TSC[CMPX[K]];const r=rows&&rows[+pl.dataset.pl];if(r)openPlayer(r);return}
@@ -1015,6 +1017,18 @@ function upd(){const off=navigator.onLine===false;if(off&&!bar){bar=document.cre
 else if(!off&&bar){bar.remove();bar=null}}
 window.addEventListener("offline",upd);window.addEventListener("online",()=>{upd();try{if(window.__alertPoll)window.__alertPoll()}catch(e){}});
 setTimeout(upd,500);setInterval(upd,3000);
+})();
+(function(){/* Step N: squads */
+const POS=[["Goalkeeper","Goalkeepers"],["Defender","Defenders"],["Midfielder","Midfielders"],["Attacker","Forwards"]],C={};let SQ=[];
+function html(rows){SQ=[];let h="";POS.forEach(p=>{const g=rows.filter(r=>r.position===p[0]);if(!g.length)return;
+h+='<div class="s" style="margin:10px 0 2px;font-weight:700">'+p[1]+"</div>"+g.map(r=>{SQ.push(r);return '<div class="kv" data-sqp="'+(SQ.length-1)+'" style="align-items:center;cursor:pointer;min-height:40px"><span class="s" style="width:30px">'+(r.number==null?"":r.number)+'</span><span style="flex:1">'+esc2(r.name)+'</span><span class="s">'+(r.age?r.age+" yrs":"")+"</span></div>"}).join("")});
+return h}
+async function load(){const el=document.getElementById("squad");if(!el||S.tab!=="team")return;const c=CMPX[K],t=S.team,key=c+"|"+t;
+const paint=rows=>{const e=document.getElementById("squad");if(!e||S.team!==t)return;if(!rows.length){e.innerHTML="";return}e.innerHTML=hd("Squad")+card(html(rows))};
+if(C[key]){paint(C[key]);return}
+try{const r=await fetch(SB.url+"/rest/v1/squad_players?select=comp,team,player_id,name,age,number,position&comp=eq."+encodeURIComponent(c)+"&team=eq."+encodeURIComponent(t)+"&order=number.asc.nullslast,name.asc&limit=60",{headers:{apikey:SB.key}});if(!r.ok)return;const j=await r.json();if(!Array.isArray(j))return;C[key]=j;paint(j)}catch(e){}}
+const R=render;render=function(){R();try{if(S.tab==="team")load()}catch(e){}};
+document.addEventListener("click",e=>{const x=e.target.closest("[data-sqp]");if(!x)return;const r=SQ[+x.dataset.sqp];if(r&&window.__openPlayer)window.__openPlayer({comp:r.comp,player_id:r.player_id,player:r.name,team:r.team,age:r.age,position:r.position,number:r.number})});
 })();
 init();
 
