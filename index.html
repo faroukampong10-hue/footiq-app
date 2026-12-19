@@ -1007,6 +1007,15 @@ const ca=t.closest("[data-clearall]");if(ca){if(ca.dataset.sure!=="1"){ca.datase
 (async()=>{try{if(window.__pushOff)await window.__pushOff()}catch(x){}try{Object.keys(localStorage).filter(k=>k.indexOf("fiq_")===0).forEach(k=>localStorage.removeItem(k))}catch(x){}location.reload()})()}});
 setTimeout(()=>{if(!g("fiq_welcome")&&!g("fiq_fav")&&!g("fiq_alerts")&&!g("fiq_kinds")&&!g("fiq_s"))welcome();else s("fiq_welcome","1")},1800);
 })();
+/* FootIQ step M: register the service worker on every visit, show an offline notice */
+(function(){
+try{if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}catch(e){}
+let bar=null;
+function upd(){const off=navigator.onLine===false;if(off&&!bar){bar=document.createElement("div");bar.style.cssText="position:fixed;left:0;right:0;top:0;z-index:140;padding:6px 12px calc(6px);text-align:center;background:var(--am);color:#fff;font:700 12px system-ui;padding-top:calc(6px + env(safe-area-inset-top))";bar.textContent="You are offline. Showing the last saved data.";document.body.appendChild(bar)}
+else if(!off&&bar){bar.remove();bar=null}}
+window.addEventListener("offline",upd);window.addEventListener("online",()=>{upd();try{if(window.__alertPoll)window.__alertPoll()}catch(e){}});
+setTimeout(upd,500);setInterval(upd,3000);
+})();
 init();
 
 /* FootIQ own notification inbox: persistent event history with device-local read state. */
