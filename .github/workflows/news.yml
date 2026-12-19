@@ -2,7 +2,7 @@ name: Update FootIQ news
 
 on:
   schedule:
-    - cron: "20 */3 * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -22,6 +22,8 @@ jobs:
           python-version: "3.12"
       - name: Refresh headlines only
         run: python update.py news
+      - name: Create FootIQ BBC news inbox and push alerts
+        run: curl --fail --silent --show-error --max-time 45 "https://releufvadodqjufvqboi.supabase.co/functions/v1/push-send?news-sync=1"
       - name: Save data.json
         run: |
           git config user.name "footiq-bot"
