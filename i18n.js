@@ -419,15 +419,21 @@ function walk(root){
 
 function chips(id){return '<div id="'+id+'" data-keep="1" style="display:flex;flex-wrap:wrap;gap:8px">'+Object.keys(LANGS).map(function(k){var on=k===L;return '<button data-lang="'+k+'" data-notr="1" style="flex:1;min-width:76px;padding:10px 4px;border-radius:12px;border:1px solid '+(on?"var(--ac)":"var(--line)")+';background:'+(on?"var(--ac)":"none")+';color:'+(on?"#fff":"var(--tx)")+';font:700 13px system-ui;min-height:44px">'+LANGS[k]+"</button>"}).join("")+"</div>"}
 function inject(){
-  var s=document.getElementById("setsheet");
-  if(s&&!s.querySelector("#langrow")){var panel=s.firstElementChild,hdr=panel&&panel.firstElementChild;
-    if(hdr){var d=document.createElement("div");d.id="langrow";d.innerHTML='<div class="s" style="margin:18px 0 8px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:11px">Language</div>'+chips("langchips");hdr.insertAdjacentElement("afterend",d);if(L!=="en")walk(d)}}
+  var panel=document.getElementById("setsheet");
+  if(panel&&!panel.querySelector("#langrow")){
+    var root=panel.firstElementChild,hdr=root&&root.firstElementChild;
+    if(hdr){var d=document.createElement("div");d.id="langrow";d.innerHTML='<div class="s" style="margin:19px 4px 7px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:10px">Language</div><button type="button" data-lang-open="1" style="display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--tx);text-align:left;font:600 14px system-ui"><span style="width:24px;text-align:center;color:var(--mu)">文</span><span style="flex:1">Language</span><span class="s">'+LANGS[L]+'</span><span style="font-size:22px;color:var(--mu)">›</span></button>';hdr.insertAdjacentElement("afterend",d);if(L!=="en")walk(d)}
+  }
+  var modal=document.getElementById("langsheet");
+  if(modal){var list=modal.querySelector("#langchoices");if(list)list.innerHTML=Object.keys(LANGS).map(function(k){return '<button type="button" data-lang="'+k+'" data-notr="1" style="display:flex;align-items:center;gap:12px;width:100%;padding:14px 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--tx);text-align:left;font:600 14px system-ui"><span style="width:22px;color:'+(k===L?'var(--ac)':'var(--mu)')+'">'+(k===L?'◉':'○')+'</span><span style="flex:1">'+LANGS[k]+'</span></button>'}).join("")}
+  }
   var w=document.getElementById("welsheet");
-  if(w&&!w.querySelector("#welang")){var p2=w.firstElementChild,last=p2&&p2.lastElementChild;
-    if(last){var e=document.createElement("div");e.id="welang";e.style.cssText="margin-top:16px";e.innerHTML=chips("welchips");p2.insertBefore(e,last)}}}
+  if(w&&!w.querySelector("#welang")){var p2=w.firstElementChild,last=p2&&p2.lastElementChild;if(last){var e=document.createElement("div");e.id="welang";e.style.cssText="margin-top:16px";e.innerHTML=chips("welchips");p2.insertBefore(e,last)}}
+}
 function refreshChips(){["langchips","welchips"].forEach(function(id){var c=document.getElementById(id);if(c)c.outerHTML=chips(id)})}
 function setLang(k){if(!LANGS[k])return;L=k;try{localStorage.setItem("fiq_lang",k)}catch(e){}
-  document.documentElement.lang=k;walk(document.body);refreshChips();var lr=document.getElementById("langrow");if(lr)walk(lr)}
+  document.documentElement.lang=k;walk(document.body);var lr=document.getElementById("langrow");if(lr)walk(lr);var sh=document.getElementById("langsheet");if(sh)sh.remove();inject();if(L!=="en")walk(document.getElementById("langrow")||document.body)}
+
 
 var pend=[],sched=false;
 function flush(){sched=false;var q=pend;pend=[];inject();if(L==="en")return;
@@ -436,7 +442,12 @@ var cfg={childList:true,subtree:true,characterData:true,attributes:true,attribut
 var obs=new MutationObserver(function(ms){
   ms.forEach(function(m){if(m.type==="childList"){m.addedNodes.forEach(function(n){pend.push(n)})}else if(m.type==="characterData"){pend.push(m.target)}else if(m.type==="attributes"){pend.push(m.target)}});
   if(!sched){sched=true;(window.requestAnimationFrame||setTimeout)(flush)}});
-document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-lang]");if(!b)return;e.preventDefault();e.stopPropagation();setLang(b.dataset.lang)},true);
+document.addEventListener("click",function(e){
+ var open=e.target.closest&&e.target.closest("[data-lang-open]");
+ if(open){e.preventDefault();e.stopPropagation();var old=document.getElementById("langsheet");if(old)old.remove();var d=document.createElement("div");d.id="langsheet";d.style.cssText="position:fixed;inset:0;z-index:180;background:rgba(0,0,0,.58);display:flex;align-items:flex-end;justify-content:center";d.innerHTML='<div role="dialog" aria-modal="true" style="width:100%;max-width:520px;background:var(--card);color:var(--tx);border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom))"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:18px">Language</b><button data-lang-close="1" style="border:0;background:none;color:var(--mu);font-size:23px">×</button></div><div id="langchoices"></div></div>';document.body.appendChild(d);inject();return}
+ var close=e.target.closest&&e.target.closest("[data-lang-close]");if(close||e.target.id==="langsheet"){e.preventDefault();e.stopPropagation();document.getElementById("langsheet")?.remove();return}
+ var b=e.target.closest&&e.target.closest("[data-lang]");if(!b)return;e.preventDefault();e.stopPropagation();setLang(b.dataset.lang)
+},true);
 function start(){document.documentElement.lang=L;inject();if(L!=="en")walk(document.body);obs.observe(document.body,cfg)}
 if(document.body)start();else document.addEventListener("DOMContentLoaded",start);
 window.__i18n={set:setLang,get:function(){return L},tr:function(s,l){return tr(s,l||L)}};
