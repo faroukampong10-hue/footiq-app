@@ -1,6 +1,6 @@
 // FootIQ service worker: opens the app offline / fast, and shows goal / kick-off / full-time notifications.
-const CACHE = "footiq-v2";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "data.json"];
+const CACHE = "footiq-v3";
+const SHELL = ["./", "index.html", "i18n.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "data.json"];
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);

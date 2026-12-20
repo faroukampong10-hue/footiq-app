@@ -157,7 +157,7 @@ function teamPage(){const x=T[S.team],ts=D.ts[S.team],si=(D.sim||{})[S.team]||nu
  const hm=sp(1),aw=sp(0),bar2=(l,v,c)=>'<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-top:7px"><div style="width:62px">'+l+'</div><div style="flex:1;height:8px;border-radius:4px;background:var(--line)"><div style="width:'+Math.min(v,150)/1.5+'%;height:8px;border-radius:4px;background:'+c+'"></div></div><b style="width:34px;text-align:right">'+v+"</b></div>";
  return '<button data-t="table" style="background:none;border:0;color:var(--ac);font:600 13px system-ui;padding:8px 0;min-height:44px">\u2039 Table</button>'
  +card('<div style="display:flex;align-items:center;gap:12px">'+bd(S.team,48)+'<div style="flex:1"><div style="font-size:18px;font-weight:800">'+S.team+'</div><div class="s">'+x.pos+'th \u00b7 '+x.Pts+' pts \u00b7 GD '+(x.GF-x.GA)+'</div></div></div><div style="margin-top:10px">'+dots(x.f)+'</div>')
- +'<div id="squad"></div>'+hd("Model rating")+card(bar2("Attack",ts[3],"var(--ac)")+bar2("Defence",ts[4],"var(--bl)")+'<div class="s" style="margin-top:8px">100 is league average. Built from goals"+(ts[0]==null?"":" and shots")+" in earlier matches plus last season\u2019s points.</div>')
+ +'<div id="squad"></div>'+hd("Model rating")+card(bar2("Attack",ts[3],"var(--ac)")+bar2("Defence",ts[4],"var(--bl)")+'<div class="s" style="margin-top:8px">100 is league average. Built from goals'+(ts[0]==null?"":" and shots")+' in earlier matches plus last season\u2019s points.</div>')
  +hd("Per game")+'<div style="display:flex;gap:8px;margin-top:10px">'+[[(x.GF/g).toFixed(1),"Goals for"],[(x.GA/g).toFixed(1),"Goals against"]].concat(ts[0]==null?[]:[[ts[0],"Shots"],[ts[1],"On target"]]).map(a=>'<div class="card" style="flex:1;margin:0;text-align:center;padding:9px"><div style="font-weight:800;font-size:16px">'+a[0]+'</div><div class="s" style="font-size:10px">'+a[1]+"</div></div>").join("")+"</div>"
  +hd("Home and away")+card('<table><thead><tr><th class="t"></th><th>W</th><th>D</th><th>L</th><th>GF\u2013GA</th></tr></thead><tbody><tr><td class="t">Home</td><td>'+hm[0]+"</td><td>"+hm[1]+"</td><td>"+hm[2]+"</td><td>"+hm[3]+"\u2013"+hm[4]+'</td></tr><tr><td class="t">Away</td><td>'+aw[0]+"</td><td>"+aw[1]+"</td><td>"+aw[2]+"</td><td>"+aw[3]+"\u2013"+aw[4]+"</td></tr></tbody></table>")
  +(!si?"":hd("Season simulation")+card('<div style="display:flex;justify-content:space-around;text-align:center"><div><b style="font-size:17px">'+si[0]+'%</b><div class="s">Title</div></div><div><b style="font-size:17px">'+si[1]+'%</b><div class="s">Top 4</div></div><div><b style="font-size:17px">'+si[2]+'%</b><div class="s">Relegation</div></div></div><div class="s" style="text-align:center;margin-top:8px">Projected '+si[3]+" points</div>"))
@@ -1067,5 +1067,6 @@ init();
 })();
 
 </script>
+<script src="i18n.js"></script>
 </body>
 </html>
