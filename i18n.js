@@ -441,7 +441,6 @@ function inject(){
   }
   var modal=document.getElementById("langsheet");
   if(modal){var list=modal.querySelector("#langchoices");if(list&&!list.children.length)list.innerHTML=Object.keys(LANGS).map(function(k){return '<button type="button" data-lang="'+k+'" data-notr="1" style="display:flex;align-items:center;gap:12px;width:100%;padding:14px 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--tx);text-align:left;font:600 14px system-ui"><span style="width:22px;color:'+(k===L?'var(--ac)':'var(--mu)')+'">'+(k===L?'◉':'○')+'</span><span style="flex:1">'+LANGS[k]+'</span></button>'}).join("")}
-  }
   var w=document.getElementById("welsheet");
   if(w&&!w.querySelector("#welang")){var p2=w.firstElementChild,last=p2&&p2.lastElementChild;if(last){var e=document.createElement("div");e.id="welang";e.style.cssText="margin-top:16px";e.innerHTML=chips("welchips");p2.insertBefore(e,last)}}
 }
