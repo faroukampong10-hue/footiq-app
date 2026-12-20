@@ -984,7 +984,26 @@ function applyTheme(x){if(x==="auto")document.documentElement.removeAttribute("d
 const sec=x=>'<div class="s" style="margin:19px 4px 7px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:10px">'+x+'</div>';
 const row=(ic,lab,val,attr)=>'<button type="button" '+attr+' style="display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--tx);text-align:left;font:600 14px system-ui"><span style="width:24px;text-align:center;font-size:17px;color:var(--mu)">'+ic+'</span><span style="flex:1">'+lab+'</span><span class="s">'+(val||"")+'</span><span style="font-size:22px;color:var(--mu)">›</span></button>';
 const pushRow=()=>'<button data-al="1" style="display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--tx);text-align:left;font:600 14px system-ui"><span style="width:24px;text-align:center;font-size:17px;color:var(--mu)">◉</span><span style="flex:1">Push notifications</span><span class="s">'+(g("fiq_alerts")==="0"?"Off":"On")+'</span><span style="width:42px;height:25px;border-radius:20px;background:'+(g("fiq_alerts")==="0"?"#777":"#238b55")+';padding:3px;box-sizing:border-box"><span style="display:block;width:19px;height:19px;border-radius:50%;background:#fff;margin-left:'+(g("fiq_alerts")==="0"?"0":"17px")+'"></span></span></button>';
-function sheetHTML(){const f=favs();return '<div style="width:100%;max-width:520px;max-height:92vh;overflow:auto;background:var(--card);color:var(--tx);border-radius:20px 20px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));font:500 14px system-ui"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 2px 8px"><b style="font-size:20px">Settings</b><button data-setclose style="background:none;border:0;color:var(--mu);font-size:23px;min-width:40px;min-height:40px">×</button></div>'+sec("Preferences")+row("◉","Theme",theme().charAt(0).toUpperCase()+theme().slice(1),'data-theme-open="1"')+sec("Notifications")+pushRow()+row("☆","Enable teams",f.length?f.length+" selected":"None selected",'data-teams-open="1"')+row("☷","Notification types","",'data-opena="1"')+row("♫","Notification sounds","",'data-sounds-open="1"')+sec("About")+row("ⓘ","Welcome guide","",'data-welopen="1")+'<div class="s" style="line-height:1.55;padding:12px 4px 4px">Data updated: '+esc2(AS||"just now")+'.<br>Scores and lineups from API-Football and football-data.org. Historical results and odds from football-data.co.uk. Predictions are statistical estimates, not betting advice.</div><button data-reload="1" style="width:100%;padding:12px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--tx);font:700 13px system-ui">Reload latest data</button><button data-clearall="1" style="width:100%;padding:12px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--mu);font:600 13px system-ui">Clear saved data on this device</button></div>'}
+function sheetHTML(){
+ const f=favs();
+ return [
+ '<div style="width:100%;max-width:520px;max-height:92vh;overflow:auto;background:var(--card);color:var(--tx);border-radius:20px 20px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));font:500 14px system-ui">',
+ '<div style="display:flex;justify-content:space-between;align-items:center;padding:2px 2px 8px"><b style="font-size:20px">Settings</b><button data-setclose style="background:none;border:0;color:var(--mu);font-size:23px;min-width:40px;min-height:40px">×</button></div>',
+ sec("Preferences"),
+ row("◉","Theme",theme().charAt(0).toUpperCase()+theme().slice(1),'data-theme-open="1"'),
+ sec("Notifications"),
+ pushRow(),
+ row("☆","Enable teams",f.length?f.length+" selected":"None selected",'data-teams-open="1"'),
+ row("☷","Notification types","",'data-opena="1"'),
+ row("♫","Notification sounds","",'data-sounds-open="1"'),
+ sec("About"),
+ row("ⓘ","Welcome guide","",'data-welopen="1"'),
+ '<div class="s" style="line-height:1.55;padding:12px 4px 4px">Data updated: '+esc2(AS||"just now")+'.<br>Scores and lineups from API-Football and football-data.org. Historical results and odds from football-data.co.uk. Predictions are statistical estimates, not betting advice.</div>',
+ '<button data-reload="1" style="width:100%;padding:12px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--tx);font:700 13px system-ui">Reload latest data</button>',
+ '<button data-clearall="1" style="width:100%;padding:12px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--mu);font:600 13px system-ui">Clear saved data on this device</button>',
+ '</div>'
+ ].join("");
+}
 function openSettings(){closeSettings();const d=document.createElement("div");d.id="setsheet";d.style.cssText="position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center";d.innerHTML=sheetHTML();document.body.appendChild(d)}
 function closeSettings(){const d=document.getElementById("setsheet");if(d)d.remove()}
 function refresh(){const d=document.getElementById("setsheet");if(d)d.innerHTML=sheetHTML()}
