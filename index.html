@@ -893,14 +893,17 @@ setTimeout(()=>{if(alOn()&&canPush()&&Notification.permission==="granted")pushSy
 
 function footiqPlaySound(force,kind){
  try{
-  const enabled=()=>{try{return JSON.parse(localStorage.getItem("fiq_sound_events")||"{}")}catch(e){return {}}};
-  const map={lineup:"status",pre:"status",ko:"status",ht:"status","2h":"status",et:"status",ft:"ended",goal:"goal",red:"red",teamnews:"news",topnews:"news"};
-  const group=map[kind]||kind||"goal",prefs=enabled();
-  if(!force&&(localStorage.getItem("fiq_sound_master")==="0"||prefs[group]===false))return;
+  const mode=localStorage.getItem("fiq_sound_mode")||(localStorage.getItem("fiq_sound_master")==="0"?"mute":"default");
+  if(!force&&(mode==="mute"||localStorage.getItem("fiq_sound_master")==="0"))return;
+  if(mode==="system"&&!force){if("Notification" in window&&Notification.permission==="granted"){const n=new Notification("FootIQ",{body:"New football alert"});setTimeout(()=>n.close(),3500)}return}
+  const prefs=JSON.parse(localStorage.getItem("fiq_sound_events")||"{}"),map={lineup:"status",pre:"status",ko:"status",ht:"status","2h":"status",et:"status",ft:"ended",goal:"goal",red:"red",teamnews:"news",topnews:"news"};
+  const raw=String(kind||"goal"),group=raw.indexOf("classic:")===0?"classic":(map[kind]||kind||"goal");
+  if(!force&&mode==="default"&&prefs[group]===false)return;
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  const c=new AC(),notes={status:[560,700],ended:[700,520],goal:[740,980,1180],disallowed:[520,390],red:[420,260],news:[820,820]},seq=notes[group]||notes.goal;
+  const c=new AC(),classic=localStorage.getItem("fiq_classic_tone")||"classic1";
+  const notes=group==="classic"?(classic==="classic2"?[660,880,660]:classic==="classic3"?[440,660,880]:[740,740]):({status:[560,700],ended:[700,520],goal:[740,980,1180],disallowed:[520,390],red:[420,260],news:[820,820]}[group]||[740,980]);
   const gain=c.createGain();gain.gain.setValueAtTime(.0001,c.currentTime);gain.gain.exponentialRampToValueAtTime(.11,c.currentTime+.025);gain.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.48);gain.connect(c.destination);
-  seq.forEach((hz,i)=>{const o=c.createOscillator();o.type="sine";o.frequency.value=hz;o.connect(gain);o.start(c.currentTime+i*.12);o.stop(c.currentTime+i*.12+.13)});
+  notes.forEach((hz,i)=>{const o=c.createOscillator();o.type="sine";o.frequency.value=hz;o.connect(gain);o.start(c.currentTime+i*.12);o.stop(c.currentTime+i*.12+.13)});
   setTimeout(()=>c.close(),800);
  }catch(e){}
 }
