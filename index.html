@@ -1007,7 +1007,7 @@ if(t.closest("[data-teams-open]")){closeSettings();openTeams();return}
 if(t.closest("[data-teams-back]")){document.getElementById("fiq-teams-page")?.remove();openSettings();return}
 if(t.closest("[data-sounds-open]")){closeSettings();soundPage();return}
 if(t.closest("[data-sounds-back]")){document.getElementById("fiq-sound-page")?.remove();openSettings();return}
-const sm=t.closest("[data-sound-mode]");if(sm){s("fiq_sound_mode",sm.dataset.soundMode);s("fiq_sound_master",sm.dataset.soundMode==="mute"?"0":"1");soundPage();return}
+const sm=t.closest("[data-sound-mode]");if(sm){s("fiq_sound_mode",sm.dataset.soundMode);s("fiq_sound_master",sm.dataset.soundMode==="mute"?"0":"1");if(sm.dataset.soundMode==="system"&&"Notification" in window&&Notification.permission==="default")Notification.requestPermission();soundPage();return}
 const cp=t.closest("[data-classic-preview]");if(cp){window.__footiqPlaySound?.(true,"classic:"+cp.dataset.classicPreview);return}
 const ct=t.closest("[data-classic-tone]");if(ct){s("fiq_classic_tone",ct.dataset.classicTone);soundPage();return}
 const sp=t.closest("[data-sound-preview-kind]");if(sp){window.__footiqPlaySound?.(true,sp.dataset.soundPreviewKind);return}
