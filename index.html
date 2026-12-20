@@ -930,7 +930,7 @@ if(kk){const k=kk.dataset.kind;let cur=kinds();cur=cur.indexOf(k)>=0?cur.filter(
 kk.setAttribute("aria-pressed",cur.indexOf(k)>=0?"true":"false");const yes=cur.indexOf(k)>=0;kk.querySelector("span[aria-hidden]")?.style.setProperty("background",yes?"#238b55":"#888");const knob=kk.querySelector("span[aria-hidden] span");if(knob)knob.style.marginLeft=yes?"18px":"0";if(alOn()&&canPush()&&Notification.permission==="granted")pushSync(false);return}
 if(tt){sendTest();return}
 if(l){window.__lvTog();return}
-if(a){let on=window.__phoneNeed()&&alOn()?true:!alOn();try{localStorage.setItem("fiq_alerts",on?"1":"0")}catch(x){}
+if(a){let on=!alOn();try{localStorage.setItem("fiq_alerts",on?"1":"0")}catch(x){}
 if(on){seen=null;const nf=!favs().length;
 pushSync(true).then(st=>{if(st==="ok")toast("Phone alerts on",nf?"Tap the \u2606 on a match or team page to follow a team. Alerts then arrive even when FootIQ is closed.":"You will get goals, kick-off and full time for your starred teams, even when FootIQ is closed.",false);
 else if(st==="unsupported")toast("Alerts while open only",/iPad|iPhone|iPod/.test(navigator.userAgent)?"On iPhone, add FootIQ to your Home Screen first (Share, then Add to Home Screen), open it from there and turn alerts on again.":"This browser cannot send phone alerts. Alerts still show while FootIQ is open.",false);
