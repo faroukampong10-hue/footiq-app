@@ -897,7 +897,7 @@ function footiqPlaySound(force,kind){
   if(!force&&(mode==="mute"||localStorage.getItem("fiq_sound_master")==="0"))return;
   if(mode==="system"&&!force){if("Notification" in window&&Notification.permission==="granted"){const n=new Notification("FootIQ",{body:"New football alert"});setTimeout(()=>n.close(),3500)}return}
   const prefs=JSON.parse(localStorage.getItem("fiq_sound_events")||"{}"),map={lineup:"status",pre:"status",ko:"status",ht:"status","2h":"status",et:"status",ft:"ended",goal:"goal",red:"red",teamnews:"news",topnews:"news"};
-  const raw=String(kind||"goal"),group=raw.indexOf("classic:")===0?"classic":(map[kind]||kind||"goal");
+  const raw=String(kind||"goal"),group=raw.indexOf("classic:")===0||(!force&&mode==="classic")?"classic":(map[kind]||kind||"goal");
   if(!force&&mode==="default"&&prefs[group]===false)return;
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   const c=new AC(),classic=localStorage.getItem("fiq_classic_tone")||"classic1";
