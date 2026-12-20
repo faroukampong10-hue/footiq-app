@@ -1,0 +1,159 @@
+{
+ "params": {
+  "tau": 450.0,
+  "k": 3.0,
+  "hf": 1.16,
+  "rho": -0.12,
+  "u": 0.92,
+  "w": 0.8
+ },
+ "train_model_logloss": 0.981344299119852,
+ "test_model_raw_logloss": 0.9889104976838617,
+ "model_only_recalibrated": {
+  "label": "model_only_recalibrated",
+  "n": 29966,
+  "market": 0.9734495359393134,
+  "model_raw": 0.9891902456587709,
+  "blend": 0.988779783482536,
+  "blend_minus_market": 0.015330247543222797,
+  "se": 0.0008860731424123729,
+  "acc_market": 0.5295668424214109,
+  "acc_blend": 0.5171527731428953,
+  "acc_model": 0.5169859173730228,
+  "league_seasons_blend_beats_market": 6,
+  "league_seasons": 96,
+  "by_league": {
+   "Premier League": 0.0143,
+   "Championship": 0.0154,
+   "Bundesliga": 0.0207,
+   "La Liga": 0.0127,
+   "Serie A": 0.0188,
+   "Ligue 1": 0.0171,
+   "Eredivisie": 0.0161,
+   "Primeira Liga": 0.0106,
+   "Scottish Premiership": 0.0098,
+   "Belgian Pro League": 0.0142,
+   "Super Lig": 0.0194,
+   "Greek Super League": 0.0118
+  },
+  "theta_a_mkt_b_model_cH_cD_g_rest": [
+   -0.0146,
+   1.0528,
+   -0.027,
+   -0.0171,
+   0.0065
+  ]
+ },
+ "market_only_recalibrated": {
+  "label": "market_only_recalibrated",
+  "n": 29966,
+  "market": 0.9734495359393134,
+  "model_raw": 0.9891902456587709,
+  "blend": 0.9726246599494844,
+  "blend_minus_market": -0.0008248759898288358,
+  "se": 0.0002985734883567243,
+  "acc_market": 0.5295668424214109,
+  "acc_blend": 0.52963358472936,
+  "acc_model": 0.5169859173730228,
+  "league_seasons_blend_beats_market": 59,
+  "league_seasons": 96,
+  "by_league": {
+   "Premier League": 0.0016,
+   "Championship": 0.0009,
+   "Bundesliga": 0.0013,
+   "La Liga": -0.0026,
+   "Serie A": -0.0016,
+   "Ligue 1": 0.0002,
+   "Eredivisie": 0.0005,
+   "Primeira Liga": -0.0034,
+   "Scottish Premiership": -0.0019,
+   "Belgian Pro League": -0.0012,
+   "Super Lig": -0.0035,
+   "Greek Super League": -0.0017
+  },
+  "theta_a_mkt_b_model_cH_cD_g_rest": [
+   1.1329,
+   -0.0116,
+   0.0138,
+   0.0412,
+   -0.0049
+  ]
+ },
+ "blend_no_rest": {
+  "label": "blend_no_rest",
+  "n": 29966,
+  "market": 0.9734495359393134,
+  "model_raw": 0.9891902456587709,
+  "blend": 0.972443393256519,
+  "blend_minus_market": -0.001006142682794407,
+  "se": 0.00030743667446878276,
+  "acc_market": 0.5295668424214109,
+  "acc_blend": 0.5298004404992325,
+  "acc_model": 0.5169859173730228,
+  "league_seasons_blend_beats_market": 60,
+  "league_seasons": 96,
+  "by_league": {
+   "Premier League": 0.0019,
+   "Championship": 0.0007,
+   "Bundesliga": 0.0003,
+   "La Liga": -0.0027,
+   "Serie A": -0.0021,
+   "Ligue 1": -0.0002,
+   "Eredivisie": -0.0002,
+   "Primeira Liga": -0.0032,
+   "Scottish Premiership": -0.0022,
+   "Belgian Pro League": -0.0012,
+   "Super Lig": -0.0038,
+   "Greek Super League": -0.0007
+  },
+  "theta_a_mkt_b_model_cH_cD_g_rest": [
+   1.2516,
+   -0.1341,
+   0.0305,
+   0.0445,
+   -0.0995
+  ]
+ },
+ "blend": {
+  "label": "blend",
+  "n": 29966,
+  "market": 0.9734495359393134,
+  "model_raw": 0.9891902456587709,
+  "blend": 0.9724500014787858,
+  "blend_minus_market": -0.0009995344605275732,
+  "se": 0.0003076205810721713,
+  "acc_market": 0.5295668424214109,
+  "acc_blend": 0.530034038577054,
+  "acc_model": 0.5169859173730228,
+  "league_seasons_blend_beats_market": 60,
+  "league_seasons": 96,
+  "by_league": {
+   "Premier League": 0.0019,
+   "Championship": 0.0008,
+   "Bundesliga": 0.0003,
+   "La Liga": -0.0027,
+   "Serie A": -0.0021,
+   "Ligue 1": -0.0002,
+   "Eredivisie": -0.0002,
+   "Primeira Liga": -0.0032,
+   "Scottish Premiership": -0.0022,
+   "Belgian Pro League": -0.0012,
+   "Super Lig": -0.0038,
+   "Greek Super League": -0.0007
+  },
+  "theta_a_mkt_b_model_cH_cD_g_rest": [
+   1.2517,
+   -0.1343,
+   0.031,
+   0.0448,
+   0.0035
+  ]
+ },
+ "production_theta": [
+  1.24473,
+  -0.11922,
+  -0.01294,
+  0.04336,
+  -0.02662
+ ]
+}

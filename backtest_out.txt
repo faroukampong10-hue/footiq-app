@@ -1,0 +1,10 @@
+FootIQ backtest, test seasons 1920,2021,2122,2223,2324,2425,2526,2627
+tuned settings: {'tau': 450.0, 'k': 3.0, 'hf': 1.16, 'rho': -0.12, 'u': 0.92, 'w': 0.8}
+
+model_only_recalibrated    n=29966 market 0.9734 | model(raw) 0.9892 | this 0.9888 | this-market +0.0153 (se 0.0009) | beats market in 6/96 league-seasons | acc market 53.0% this 51.7%
+market_only_recalibrated   n=29966 market 0.9734 | model(raw) 0.9892 | this 0.9726 | this-market -0.0008 (se 0.0003) | beats market in 59/96 league-seasons | acc market 53.0% this 53.0%
+blend_no_rest              n=29966 market 0.9734 | model(raw) 0.9892 | this 0.9724 | this-market -0.0010 (se 0.0003) | beats market in 60/96 league-seasons | acc market 53.0% this 53.0%
+blend                      n=29966 market 0.9734 | model(raw) 0.9892 | this 0.9725 | this-market -0.0010 (se 0.0003) | beats market in 60/96 league-seasons | acc market 53.0% this 53.0%
+
+blend minus market by league (negative = better than market): {'Premier League': 0.0019, 'Championship': 0.0008, 'Bundesliga': 0.0003, 'La Liga': -0.0027, 'Serie A': -0.0021, 'Ligue 1': -0.0002, 'Eredivisie': -0.0002, 'Primeira Liga': -0.0032, 'Scottish Premiership': -0.0022, 'Belgian Pro League': -0.0012, 'Super Lig': -0.0038, 'Greek Super League': -0.0007}
+blend coefficients a_market,b_model,cH,cD,g_rest: [1.2517, -0.1343, 0.031, 0.0448, 0.0035]
