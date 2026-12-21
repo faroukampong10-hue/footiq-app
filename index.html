@@ -1064,6 +1064,16 @@ try{const r=await fetch(SB.url+"/rest/v1/squad_players?select=comp,team,player_i
 const R=render;render=function(){R();try{if(S.tab==="team")load()}catch(e){}};
 document.addEventListener("click",e=>{const x=e.target.closest("[data-sqp]");if(!x)return;const r=SQ[+x.dataset.sqp];if(r&&window.__openPlayer)window.__openPlayer({comp:r.comp,player_id:r.player_id,player:r.name,team:r.team,age:r.age,position:r.position,number:r.number})});
 })();
+(function(){/* Step Q: hide fixtures that already finished (the free results file lags a day or two) */
+let started=false;
+async function run(){try{const since=new Date(Date.now()-5*864e5).toISOString();
+const r=await fetch(SB.url+"/rest/v1/live_board?select=comp,home,away&status=in.(FINISHED,AWARDED)&utc_date=gte."+encodeURIComponent(since)+"&limit=1000",{headers:{apikey:SB.key}});
+if(!r.ok)return;const j=await r.json();if(!Array.isArray(j)||!j.length)return;
+const done=new Set(j.map(x=>x.comp+"|"+x.home+"|"+x.away));let ch=false;
+Object.keys(LG).forEach(k=>{const up=LG[k]&&LG[k].up;if(!up)return;const c=CMPX[k];for(let i=up.length-1;i>=0;i--){if(done.has(c+"|"+up[i][2]+"|"+up[i][3])){up.splice(i,1);ch=true}}});
+if(ch)render()}catch(e){}}
+const R=render;render=function(){R();if(!started&&Object.keys(LG).length){started=true;run()}};
+})();
 init();
 
 /* FootIQ own notification inbox: persistent event history with device-local read state. */
