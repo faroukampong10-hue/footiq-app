@@ -204,7 +204,7 @@ function challengerReport(f){
 }
 function modelPage(){const f=MF(),R=D.mr.slice(f.lo,f.hi+1),n=R.length,ix={H:0,D:1,A:2},ch=mChips(f);
  if(n<1)return hd("Model vs market",D.season)+ch
-  +challengerReport(f)+challengerReport(f)
+  +challengerReport(f)
  +hd("How FootIQ makes a prediction")+card('<div style="font-weight:700;margin-bottom:6px">In simple terms</div><ol style="margin:0;padding-left:20px"><li>It checks each team’s goals scored and conceded, shots and shots on target in matches already played.</li><li>It estimates how many goals each team may score. These estimates are called expected goals.</li><li>It adjusts for playing at home.</li><li>A Poisson goal-probability calculation turns those goal estimates into home-win, draw and away-win percentages. The three percentages add up to about 100%.</li></ol><div class="s" style="margin-top:8px">Important: these are estimates, not guaranteed results. The current model does not directly use confirmed lineups, injuries, suspensions or individual player quality, and it does not fully understand tactics.</div>')+card('<div class="s">No matches in this period.</div>');
  let a=[0,0],ll=[0,0],br=[0,0],bins={};
  R.forEach(r=>{[0,1].forEach(k=>{const p=[r[3*k]/100,r[3*k+1]/100,r[3*k+2]/100],o=ix[r[6]];
@@ -214,8 +214,8 @@ function modelPage(){const f=MF(),R=D.mr.slice(f.lo,f.hi+1),n=R.length,ix={H:0,D
  const dl=ll[1]/n-ll[0]/n,lvl=Math.abs(dl)<0.0005,col=lvl?"var(--mu)":dl>0?"var(--ac)":"var(--am)",
  bd='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><span style="padding:5px 10px;border-radius:14px;border:1.5px solid '+col+';color:'+col+';font:700 12px system-ui">'+(lvl?"Level":dl>0?"Model ahead by "+dl.toFixed(3):"Market ahead by "+(-dl).toFixed(3))+'</span><span class="s">'+(n<30?"Only "+n+" matches, too few to judge.":Math.abs(dl)<0.01?"A gap this small is not a real edge.":"Prediction error, lower is better.")+"</span></div>";
  return hd("Model vs market",D.season)+ch
+ +challengerReport(f)
  +card(bd+'<table><thead><tr><th class="t"></th><th>Model</th><th>Market</th></tr></thead><tbody>'+th("Matches",n,n)+th("Right picks",(a[0]/n*100).toFixed(1)+"%",(a[1]/n*100).toFixed(1)+"%")+th("Prediction error",(ll[0]/n).toFixed(3),(ll[1]/n).toFixed(3))+th("Brier score (error)",(br[0]/n).toFixed(3),(br[1]/n).toFixed(3))+"</tbody></table><div class='s' style='margin-top:6px'>Lower is better for both. Prediction error is log loss and Brier score is another probability-error measure. Market means the bookmaker average, without margin.</div>")
-  +challengerReport(f)
  +hd("Model vs market over time")+card('<svg viewBox="0 0 300 10" width="100%" role="img" aria-label="Running prediction error, model against market" style="display:block"></svg>')
  +hd("How accurate are our % predictions?",mDate(f.first)+" – "+mDate(f.last))+card('<div class="s" style="margin-bottom:4px">Between '+mDate(f.first)+" and "+mDate(f.last)+', when the model said X%, how often did it happen? Faded rows have under 20 cases.</div><table><thead><tr><th>Model said</th><th>Happened</th><th>Matches</th></tr></thead><tbody>'+Object.keys(bins).sort((p,q)=>p-q).map(b=>{const z=bins[b];return "<tr"+(z.n<20?' style="opacity:.45"':"")+"><td>"+(z.s/z.n*100).toFixed(0)+"%</td><td>"+(z.h/z.n*100).toFixed(0)+"%</td><td>"+z.n+"</td></tr>"}).join("")+"</tbody></table>")
  +hd(D.histTitle)+card('<table><thead><tr><th class="t">Prediction error</th><th>Model</th><th>Market</th></tr></thead><tbody>'+D.hist.map(h=>th(h[0],h[1],h[2])).join("")+'</tbody></table><div class="s" style="margin-top:6px">'+D.histNote+'</div>')
