@@ -610,6 +610,7 @@ function pz(l){const a=[Math.exp(-l)];for(let i=1;i<=14;i++)a[i]=a[i-1]*l/i;retu
 function oc(hg,ag,lh,la){const ph=pz(lh),pa=pz(la);let H=0,D=0,A=0;for(let i=0;i<ph.length;i++)for(let j=0;j<pa.length;j++){const d=hg+i-(ag+j),w=ph[i]*pa[j];if(d>0)H+=w;else if(d===0)D+=w;else A+=w}const t=H+D+A;return[H/t,D/t,A/t]}
 function wp(u,t,hg,ag,rh,ra){const f=Math.max(1,90-t)/90,w=Math.max(0,Math.min(1,(90-t)/90)),P0=oc(0,0,u[7],u[8]),pre=[u[4]/100,u[5]/100,u[6]/100],mh=Math.pow(.72,Math.min(rh,2))*Math.pow(1.25,Math.min(ra,2)),ma=Math.pow(.72,Math.min(ra,2))*Math.pow(1.25,Math.min(rh,2));
 const P=oc(hg,ag,u[7]*f*mh,u[8]*f*ma),r=P.map((x,i)=>x*Math.pow(pre[i]/P0[i],w)),z=r[0]+r[1]+r[2];return r.map(x=>x/z*100)}
+window.__wp=wp;
 function liveProb(){const m=S.mt;if(!ok()||!X.live)return"";const l=X.live;if(!["1H","2H","HT"].includes(l.status)||l.hg==null||l.ag==null)return"";
 const x=window.__mdl&&window.__mdl(m);if(!x||!x.u||x.u.length<9)return"";const u=x.u,ev=(X.ev||[]),t=l.status==="HT"?45:Math.min(l.elapsed==null?0:l.elapsed,90);
 const red=(side,at)=>ev.filter(e=>e.type==="Card"&&/Red|Second Yellow/i.test(e.detail||"")&&e.side===side&&(e.minute==null?0:e.minute)<=at).length;
@@ -1097,6 +1098,27 @@ if(h){const c=h.nextElementSibling;if(c)c.remove();h.outerHTML=html}else{const a
 }catch(e){}finally{busy=0}}
 const R=render;render=function(){R();try{if(S.tab==="home")fill()}catch(e){}};
 setInterval(()=>{try{if(S.tab==="home"&&document.getElementById("mym"))fill()}catch(e){}},30000);
+})();
+(function(){/* Step S: live win percentages on Scores rows */
+let C=null,busy=0;const key=c=>Object.keys(CMPX).find(k=>CMPX[k]===c);
+async function load(){if(busy)return;busy=1;try{const h={headers:{apikey:SB.key}};
+const r=await fetch(SB.url+"/rest/v1/match_live?select=fixture_id,comp,home,away,status,elapsed,hg,ag&status=in.(1H,2H,HT)",h);if(!r.ok)return;const L=await r.json();if(!Array.isArray(L))return;
+let ev=[];if(L.length){const r2=await fetch(SB.url+"/rest/v1/af_events?select=fixture_id,side,detail,minute&type=eq.Card&fixture_id=in.("+L.map(x=>x.fixture_id).join(",")+")",h);if(r2.ok){const j=await r2.json();if(Array.isArray(j))ev=j}}
+C={L:L,ev:ev}}catch(e){}finally{busy=0}}
+let dec=0;
+function decorate(){if(dec||!C||S.tab!=="scores"||!window.__wp)return;dec=1;try{
+document.querySelectorAll("#sc .row[data-mt]").forEach(row=>{const a=row.dataset.mt.split("|");if(!/^(IN_PLAY|LIVE|PAUSED)$/.test(a[4]))return;
+const l=C.L.find(x=>x.comp===a[0]&&x.home===a[1]&&x.away===a[2]),k=key(a[0]),u=k&&LG[k]&&(LG[k].up||[]).find(z=>z[2]===a[1]&&z[3]===a[2]);if(!l||!u||u.length<9||l.hg==null||l.ag==null)return;
+const t=l.status==="HT"?45:Math.min(l.elapsed==null?0:l.elapsed,90),red=side=>C.ev.filter(e=>e.fixture_id===l.fixture_id&&e.side===side&&/Red|Second Yellow/i.test(e.detail||"")&&(e.minute==null?0:e.minute)<=t).length;
+const p=window.__wp(u,t,l.hg,l.ag,red("home"),red("away")),txt=Math.round(p[0])+"% \u00b7 "+Math.round(p[1])+"% \u00b7 "+Math.round(p[2])+"%";
+let el=row.querySelector(".lpr");if(el&&el.dataset.v===txt)return;
+const html='<div class="lpr" data-v="'+txt+'" style="flex-basis:100%;padding:6px 0 2px"><div style="max-width:240px">'+bar(p[0],p[1],p[2],6)+'</div><div class="s" style="font-size:11px;margin-top:3px">Win chance now: '+txt+"</div></div>";
+if(el)el.outerHTML=html;else{row.style.flexWrap="wrap";row.insertAdjacentHTML("beforeend",html)}})}catch(e){}finally{dec=0}}
+const v=document.getElementById("v");
+new MutationObserver(()=>{try{decorate()}catch(e){}}).observe(v,{childList:true,subtree:true});
+async function tick(){if(S.tab==="scores"){await load();decorate()}}
+const R=render;render=function(){R();try{if(S.tab==="scores")tick()}catch(e){}};
+setInterval(tick,30000);
 })();
 init();
 

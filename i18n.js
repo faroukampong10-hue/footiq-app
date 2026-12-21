@@ -326,6 +326,7 @@ var R=[
 
 /* patterns: {1} = translated capture, $1 = raw capture */
 var P=[
+[/^Win chance now: (.+)$/,"Chances de victoire maintenant : $1","Opciones de victoria ahora: $1","Chances de vit\u00f3ria agora: $1"],
 [/^(\d+) yrs$/,"$1 ans","$1 a\u00f1os","$1 anos"],
 [/^(\d+) teams$/,"$1 \u00e9quipes","$1 equipos","$1 times"],
 [/^(\d+) matches$/,"$1 matchs","$1 partidos","$1 jogos"],
