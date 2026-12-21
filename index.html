@@ -177,6 +177,27 @@ function mChips(f){const MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Se
  const b=(v,l)=>'<button data-mrg="'+v+'" class="'+(f.k===v?"on":"")+'" style="flex:none;white-space:nowrap;padding:7px 12px">'+l+"</button>";
  return'<div class="chips" style="flex-wrap:nowrap;overflow-x:auto">'+b("all","All season")+b("30","Last 30d")+b("14","Last 14d")+seen.map(m=>b(m,MO[+m.slice(5,7)-1])).join("")+"</div>"
  +(f.n?'<div class="s" style="margin-top:6px">'+mDate(f.first)+" – "+mDate(f.last,1)+" · "+f.n+" matches</div>":"")}
+function challengerReport(f){
+ const hist=D.res,mr=D.mr,rows=[];
+ const avg=(xs,k)=>xs.reduce((v,x)=>v+(+x[k]||0),0)/Math.max(1,xs.length);
+ const pois=l=>{const p=[Math.exp(-l)];for(let g=1;g<=9;g++)p[g]=p[g-1]*l/g;const z=p.reduce((a,b)=>a+b,0);return p.map(v=>v/z)};
+ const score=(home,away)=>{const ph=pois(home),pa=pois(away);let H=0,Q=0,A=0;for(let h=0;h<10;h++)for(let a=0;a<10;a++){const v=ph[h]*pa[a];if(h>a)H+=v;else if(h===a)Q+=v;else A+=v}const z=H+Q+A;return[H/z,Q/z,A/z]};
+ for(let i=f.lo;i<=f.hi&&i<hist.length&&i<mr.length;i++){
+  const r=hist[i],m=mr[i],date=r[0],home=r[1],away=r[2],out=m[6],oi={H:0,D:1,A:2}[out];
+  if(oi==null||!m.slice(3,6).every(v=>Number.isFinite(+v)&&+v>0))continue;
+  const prev=hist.slice(0,i).filter(x=>x[0]<date),hs=prev.filter(x=>x[1]===home||x[2]===home).slice(-8),as=prev.filter(x=>x[1]===away||x[2]===away).slice(-8);
+  if(hs.length<4||as.length<4)continue;
+  const lgH=avg(prev,3),lgA=avg(prev,4),lg=(lgH+lgA)/2;if(!Number.isFinite(lg)||lg<=0)continue;
+  const stats=(team,rs)=>{let gf=0,ga=0;rs.forEach(x=>{const ih=x[1]===team;gf+=ih?+x[3]:+x[4];ga+=ih?+x[4]:+x[3]});return{gf:(gf+lg*3)/(rs.length+3),ga:(ga+lg*3)/(rs.length+3)}};
+  const h=stats(home,hs),a=stats(away,as),lh=Math.max(.15,Math.min(4,lgH*(h.gf/lg)*(a.ga/lg))),la=Math.max(.15,Math.min(4,lgA*(a.gf/lg)*(h.ga/lg)));
+  const p=score(lh,la),mk=m.slice(3,6).map(v=>+v/100);
+  rows.push({p,mk,oi,hit:p.indexOf(Math.max(...p))===oi,mhit:mk.indexOf(Math.max(...mk))===oi,ll:-Math.log(Math.max(1e-9,p[oi])),ml:-Math.log(Math.max(1e-9,mk[oi])),br:p.reduce((v,x,j)=>v+(x-(j===oi?1:0))**2,0),mbr:mk.reduce((v,x,j)=>v+(x-(j===oi?1:0))**2,0)});
+ }
+ if(!rows.length)return hd("FootIQ Challenger")+card('<div class="s">Not enough earlier match data with bookmaker prices in this period to test the challenger yet.</div>');
+ const n=rows.length,hit=rows.filter(x=>x.hit).length,mhit=rows.filter(x=>x.mhit).length,ll=rows.reduce((v,x)=>v+x.ll,0)/n,ml=rows.reduce((v,x)=>v+x.ml,0)/n,br=rows.reduce((v,x)=>v+x.br,0)/n,mbr=rows.reduce((v,x)=>v+x.mbr,0)/n;
+ const better=ll<ml?"Challenger had lower log loss":ll>ml?"Bookmaker market had lower log loss":"They had equal log loss";
+ return hd("FootIQ Challenger","Recent-form goals model")+card('<div style="font-weight:800;margin-bottom:6px">Independent test · '+n+' matches</div><div class="s">Uses only results available before each match: each team’s recent goals scored and conceded, adjusted towards the league average. It does not use the existing FootIQ model probabilities.</div><table style="margin-top:8px"><thead><tr><th class="t"></th><th>Challenger</th><th>Market</th></tr></thead><tbody><tr><td class="t">Correct picks</td><td>'+(hit/n*100).toFixed(1)+'%</td><td>'+(mhit/n*100).toFixed(1)+'%</td></tr><tr><td class="t">Log loss ↓</td><td>'+ll.toFixed(3)+'</td><td>'+ml.toFixed(3)+'</td></tr><tr><td class="t">Brier score ↓</td><td>'+br.toFixed(3)+'</td><td>'+mbr.toFixed(3)+'</td></tr></tbody></table><div class="s" style="margin-top:7px">'+better+'. Lower log loss and Brier are better. The test skips matches where either team has fewer than four previous results.</div><div class="note">Experimental research model only. It is not proven to beat bookmakers and must not be used as a betting signal. Historical results do not guarantee future performance.</div>');
+}
 function modelPage(){const f=MF(),R=D.mr.slice(f.lo,f.hi+1),n=R.length,ix={H:0,D:1,A:2},ch=mChips(f);
  if(n<1)return hd("Model vs market",D.season)+ch
  +hd("How FootIQ makes a prediction")+card('<div style="font-weight:700;margin-bottom:6px">In simple terms</div><ol style="margin:0;padding-left:20px"><li>It checks each team’s goals scored and conceded, shots and shots on target in matches already played.</li><li>It estimates how many goals each team may score. These estimates are called expected goals.</li><li>It adjusts for playing at home.</li><li>A Poisson goal-probability calculation turns those goal estimates into home-win, draw and away-win percentages. The three percentages add up to about 100%.</li></ol><div class="s" style="margin-top:8px">Important: these are estimates, not guaranteed results. The current model does not directly use confirmed lineups, injuries, suspensions or individual player quality, and it does not fully understand tactics.</div>')+card('<div class="s">No matches in this period.</div>');
@@ -189,6 +210,7 @@ function modelPage(){const f=MF(),R=D.mr.slice(f.lo,f.hi+1),n=R.length,ix={H:0,D
  bd='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><span style="padding:5px 10px;border-radius:14px;border:1.5px solid '+col+';color:'+col+';font:700 12px system-ui">'+(lvl?"Level":dl>0?"Model ahead by "+dl.toFixed(3):"Market ahead by "+(-dl).toFixed(3))+'</span><span class="s">'+(n<30?"Only "+n+" matches, too few to judge.":Math.abs(dl)<0.01?"A gap this small is not a real edge.":"Prediction error, lower is better.")+"</span></div>";
  return hd("Model vs market",D.season)+ch
  +card(bd+'<table><thead><tr><th class="t"></th><th>Model</th><th>Market</th></tr></thead><tbody>'+th("Matches",n,n)+th("Right picks",(a[0]/n*100).toFixed(1)+"%",(a[1]/n*100).toFixed(1)+"%")+th("Prediction error",(ll[0]/n).toFixed(3),(ll[1]/n).toFixed(3))+th("Brier score (error)",(br[0]/n).toFixed(3),(br[1]/n).toFixed(3))+"</tbody></table><div class='s' style='margin-top:6px'>Lower is better for both. Prediction error is log loss and Brier score is another probability-error measure. Market means the bookmaker average, without margin.</div>")
+  +challengerReport(f)
  +hd("Model vs market over time")+card('<svg viewBox="0 0 300 10" width="100%" role="img" aria-label="Running prediction error, model against market" style="display:block"></svg>')
  +hd("How accurate are our % predictions?",mDate(f.first)+" – "+mDate(f.last))+card('<div class="s" style="margin-bottom:4px">Between '+mDate(f.first)+" and "+mDate(f.last)+', when the model said X%, how often did it happen? Faded rows have under 20 cases.</div><table><thead><tr><th>Model said</th><th>Happened</th><th>Matches</th></tr></thead><tbody>'+Object.keys(bins).sort((p,q)=>p-q).map(b=>{const z=bins[b];return "<tr"+(z.n<20?' style="opacity:.45"':"")+"><td>"+(z.s/z.n*100).toFixed(0)+"%</td><td>"+(z.h/z.n*100).toFixed(0)+"%</td><td>"+z.n+"</td></tr>"}).join("")+"</tbody></table>")
  +hd(D.histTitle)+card('<table><thead><tr><th class="t">Prediction error</th><th>Model</th><th>Market</th></tr></thead><tbody>'+D.hist.map(h=>th(h[0],h[1],h[2])).join("")+'</tbody></table><div class="s" style="margin-top:6px">'+D.histNote+'</div>')
