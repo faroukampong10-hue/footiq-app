@@ -1074,6 +1074,30 @@ Object.keys(LG).forEach(k=>{const up=LG[k]&&LG[k].up;if(!up)return;const c=CMPX[
 if(ch)render()}catch(e){}}
 const R=render;render=function(){R();if(!started&&Object.keys(LG).length){started=true;run()}};
 })();
+(function(){/* Step R: My matches on Home (live, results, next) */
+const norm=x=>{x=String(x||"");return x==="Paris FC"?x:x.replace(/ (FC|AFC|CF)$/,"")};
+const favs=()=>{try{return JSON.parse(localStorage.getItem("fiq_fav")||"[]")}catch(e){return[]}};
+const key=c=>Object.keys(CMPX).find(k=>CMPX[k]===c);
+function when(d){const t=new Date(d),n=new Date(),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()),b=new Date(t.getFullYear(),t.getMonth(),t.getDate()),df=Math.round((b-a)/864e5),hm=t.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+return(df===0?"Today":df===1?"Tomorrow":df===-1?"Yesterday":t.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}))+"<br>"+hm}
+function row(x){const live=/^(IN_PLAY|LIVE)$/.test(x.status),ht=x.status==="PAUSED",ft=/^(FINISHED|AWARDED)$/.test(x.status),pre=!live&&!ht&&!ft;
+const lab=live?'<b style="color:var(--bad)">\u25cf LIVE</b>':ht?'<b style="color:var(--bad)">HT</b>':ft?"FT":when(x.utc_date),sc=pre?'<span class="s">v</span>':'<b style="min-width:44px;text-align:center">'+(x.home_goals==null?"-":x.home_goals)+" \u2013 "+(x.away_goals==null?"-":x.away_goals)+"</b>";
+let bar_="";if(pre){const k=key(x.comp),u=k&&LG[k]&&(LG[k].up||[]).find(z=>z[2]===x.home&&z[3]===x.away);if(u)bar_='<div style="flex-basis:100%;padding-left:70px"><div style="max-width:220px">'+bar(u[4],u[5],u[6],6)+"</div></div>"}
+return'<div class="row" data-mt="'+esc2([x.comp,x.home,x.away,x.utc_date,x.status,x.home_goals==null?"":x.home_goals,x.away_goals==null?"":x.away_goals].join("|"))+'" style="cursor:pointer;flex-wrap:wrap"><span class="s" style="width:62px;flex:none">'+lab+'</span><span style="flex:1;font-size:13px;font-weight:600">'+esc2(q(x.home))+"</span>"+sc+'<span style="flex:1;text-align:right;font-size:13px;font-weight:600">'+esc2(q(x.away))+"</span>"+bar_+"</div>"}
+let busy=0;
+async function fill(){const f=favs();if(!f.length||S.tab!=="home"||busy)return;busy=1;try{
+const a=new Date(Date.now()-30*36e5).toISOString(),b=new Date(Date.now()+4*864e5).toISOString();
+const r=await fetch(SB.url+"/rest/v1/live_board?select=comp,home,away,status,utc_date,home_goals,away_goals&utc_date=gte."+encodeURIComponent(a)+"&utc_date=lte."+encodeURIComponent(b)+"&order=utc_date.asc&limit=1000",{headers:{apikey:SB.key}});
+if(!r.ok)return;const j=await r.json();if(!Array.isArray(j))return;
+const m=j.filter(x=>f.indexOf(norm(x.home))>=0||f.indexOf(norm(x.away))>=0);if(!m.length||S.tab!=="home")return;
+const rank=x=>/^(IN_PLAY|LIVE|PAUSED)$/.test(x.status)?0:/^(FINISHED|AWARDED)$/.test(x.status)?2:1;
+m.sort((x,y)=>rank(x)-rank(y)||(rank(x)===2?y.utc_date.localeCompare(x.utc_date):x.utc_date.localeCompare(y.utc_date)));
+const h=[...document.querySelectorAll("#v .h")].find(z=>/My (teams|matches)/.test(z.textContent)),html=hd("\u2605 My matches","Live, results and next")+'<div class="card" id="mym">'+m.slice(0,8).map(row).join("")+"</div>";
+if(h){const c=h.nextElementSibling;if(c)c.remove();h.outerHTML=html}else{const an=document.querySelector("#v [data-lt]")||document.querySelector("#v .chips");if(an)an.insertAdjacentHTML("afterend",html)}
+}catch(e){}finally{busy=0}}
+const R=render;render=function(){R();try{if(S.tab==="home")fill()}catch(e){}};
+setInterval(()=>{try{if(S.tab==="home"&&document.getElementById("mym"))fill()}catch(e){}},30000);
+})();
 init();
 
 /* FootIQ own notification inbox: persistent event history with device-local read state. */
