@@ -1139,5 +1139,18 @@ init();
 
 </script>
 <script src="i18n.js"></script>
+<script>/* FootIQ lineup alert link: ?lineup=comp|home|away|utc opens that match on its Lineups tab */
+(function(){
+function spec(u){try{const q=new URL(u,location.href).searchParams.get("lineup");return q||""}catch(e){return""}}
+function go(sp){const a=sp.split("|");if(a.length<4)return;let tries=0,opened=false;
+const t=setInterval(()=>{tries++;if(tries>40){clearInterval(t);return}
+if(!document.querySelector("#v .card,#v .row"))return;
+if(!opened){opened=true;const b=document.createElement("button");b.setAttribute("data-mt",[a[0],a[1],a[2],a[3],"TIMED","",""].join("|"));b.style.display="none";document.body.appendChild(b);try{b.click()}catch(e){}b.remove();return}
+const lu=document.querySelector('#v [data-mtab="lu"]');if(lu){clearInterval(t);lu.click()}},400)}
+const first=spec(location.href);
+if(first){try{history.replaceState(null,"",location.pathname)}catch(e){}go(first)}
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{const u=e.data&&e.data.fiqGo;if(u){const sp=spec(u);if(sp)go(sp)}});
+})();
+</script>
 </body>
 </html>

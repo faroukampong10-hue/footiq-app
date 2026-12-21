@@ -1,5 +1,5 @@
 // FootIQ service worker: opens the app offline / fast, and shows goal / kick-off / full-time notifications.
-const CACHE = "footiq-v3";
+const CACHE = "footiq-v4";
 const SHELL = ["./", "index.html", "i18n.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "data.json"];
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
@@ -50,7 +50,7 @@ self.addEventListener("notificationclick", e => {
   const url = (e.notification.data && e.notification.data.url) || "./";
   e.waitUntil((async () => {
     const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    if (cs.length) { try { await cs[0].focus(); } catch (x) {} return; }
+    if (cs.length) { try { cs[0].postMessage({ fiqGo: url }); await cs[0].focus(); } catch (x) {} return; }
     await self.clients.openWindow(url);
   })());
 });
