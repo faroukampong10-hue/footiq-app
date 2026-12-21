@@ -1,5 +1,5 @@
 """FootIQ weekly update. Downloads football-data.co.uk files, runs the model, writes data.json."""
-import csv, io, json, math, random, datetime, time, re, html, sys, unicodedata, urllib.error, urllib.request
+import csv, io, json, math, os, random, datetime, time, re, html, sys, unicodedata, urllib.error, urllib.request
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from collections import defaultdict
@@ -72,7 +72,14 @@ LEAGUES = {
    histTitle="Check on MLS",
    histNote="A calendar-year league: it appears when the season starts and hides after it ends. This league\u2019s data has no shots, so the model uses goals only, and the market it is compared with is the closing-odds average. Two conferences and playoffs mean the season predictor is switched off."),
 }
-P = dict(w=0.6, c=0.16, k=8, hf=1.16, db=0.16)   # frozen model settings
+P = dict(w=0.6, c=0.16, k=8, hf=1.16, db=0.16)   # frozen stats-only model settings
+# Headline probabilities: the bookmaker average (margin removed), re-scaled with coefficients fitted on 2013-2019 and checked on
+# ~30,000 matches from 2019 onward (backtest.py, backtest_out.txt). The stats-only model added no information on top of the odds.
+RECAL = dict(a=1.1329, cH=0.0138, cD=0.0412)
+
+def recal(m):
+    s = [RECAL["a"] * math.log(m[0]) + RECAL["cH"], RECAL["a"] * math.log(m[1]) + RECAL["cD"], RECAL["a"] * math.log(m[2])]
+    mx = max(s); e = [math.exp(x - mx) for x in s]; t = sum(e); return [x / t for x in e]
 
 AGENTS = ["Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", "Mozilla/5.0 FootIQ"]
 
@@ -212,6 +219,7 @@ def build(key, cur, prev, fixtures):
             h, a = r["HomeTeam"], r["AwayTeam"]; p, _, _ = predict(h, a)
             hg, ag_ = int(r["FTHG"]), int(r["FTAG"]); o = "H" if hg > ag_ else "D" if hg == ag_ else "A"; i = {"H": 0, "D": 1, "A": 2}[o]
             m = mk3(float(r["AvgH"]), float(r["AvgD"]), float(r["AvgA"]))
+            p = recal(m)
             mr.append([round(p[0] * 100, 1), round(p[1] * 100, 1), round(p[2] * 100, 1), round(m[0] * 100, 1), round(m[1] * 100, 1), round(m[2] * 100, 1), o])
             mll += -math.log(p[i]); kll += -math.log(m[i])
             ma += (max(range(3), key=lambda j: p[j]) == i); ka += (max(range(3), key=lambda j: m[j]) == i)
@@ -245,6 +253,7 @@ def build(key, cur, prev, fixtures):
         row = [d, x["Time"], nm(h), nm(a), round(p[0] * 100, 1), round(p[1] * 100, 1), round(p[2] * 100, 1), round(lh, 2), round(la, 2)]
         try:
             m = mk3(float(x["AvgH"]), float(x["AvgD"]), float(x["AvgA"]))
+            pf = recal(m); row[4:7] = [round(pf[0] * 100, 1), round(pf[1] * 100, 1), round(pf[2] * 100, 1)]
             row += [round(m[0] * 100, 1), round(m[1] * 100, 1), round(m[2] * 100, 1)]
         except Exception:
             pass
@@ -396,6 +405,20 @@ def season_codes(today):
     start = today.year if today.month >= 7 else today.year - 1
     return [(start, "%02d%02d" % (start % 100, (start + 1) % 100)), (start - 1, "%02d%02d" % ((start - 1) % 100, start % 100))]
 
+def log_preds(result, today, path="pred_log.json"):
+    """Keep the last pre-match snapshot of every fixture (probabilities, odds, expected goals) so injuries and lineups can be tested later."""
+    try:
+        with open(path, encoding="utf-8") as f: lg = json.load(f)
+    except Exception:
+        lg = {}
+    day = today.strftime("%Y-%m-%d")
+    for key, L in result.items():
+        for u in L.get("up", []):
+            if u[0] < day: continue
+            lg["%s|%s|%s|%s" % (key, u[0], u[2], u[3])] = u[4:]
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(lg, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+
 def main(get=fetch_text, today=None, out_path="data.json"):
     today = today or datetime.datetime.utcnow()
     log = []
@@ -468,6 +491,10 @@ def main(get=fetch_text, today=None, out_path="data.json"):
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump({"asof": datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC"), "log": log, "news_asof": news_asof, "news": news, "leagues": result}, f, ensure_ascii=False, separators=(",", ":"))
     print("wrote", out_path)
+    try:
+        log_preds(result, today, os.path.join(os.path.dirname(os.path.abspath(out_path)), "pred_log.json"))
+    except Exception as e:
+        say("prediction log skipped (%s)" % e)
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "news":
