@@ -200,6 +200,7 @@ function challengerReport(f){
 }
 function modelPage(){const f=MF(),R=D.mr.slice(f.lo,f.hi+1),n=R.length,ix={H:0,D:1,A:2},ch=mChips(f);
  if(n<1)return hd("Model vs market",D.season)+ch
+  +challengerReport(f)+challengerReport(f)
  +hd("How FootIQ makes a prediction")+card('<div style="font-weight:700;margin-bottom:6px">In simple terms</div><ol style="margin:0;padding-left:20px"><li>It checks each team’s goals scored and conceded, shots and shots on target in matches already played.</li><li>It estimates how many goals each team may score. These estimates are called expected goals.</li><li>It adjusts for playing at home.</li><li>A Poisson goal-probability calculation turns those goal estimates into home-win, draw and away-win percentages. The three percentages add up to about 100%.</li></ol><div class="s" style="margin-top:8px">Important: these are estimates, not guaranteed results. The current model does not directly use confirmed lineups, injuries, suspensions or individual player quality, and it does not fully understand tactics.</div>')+card('<div class="s">No matches in this period.</div>');
  let a=[0,0],ll=[0,0],br=[0,0],bins={};
  R.forEach(r=>{[0,1].forEach(k=>{const p=[r[3*k]/100,r[3*k+1]/100,r[3*k+2]/100],o=ix[r[6]];
