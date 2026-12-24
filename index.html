@@ -18,7 +18,7 @@
 *{box-sizing:border-box}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,sans-serif;padding-bottom:96px}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,sans-serif;padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))}
 main{max-width:560px;margin:0 auto;padding:12px 16px}
 h1{margin:0;font-size:24px;font-weight:800}h1 b{color:var(--ac)}
 .s{color:var(--mu);font-size:12px}
@@ -35,7 +35,7 @@ h1{margin:0;font-size:24px;font-weight:800}h1 b{color:var(--ac)}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 3px;text-align:center}th{color:var(--mu);font-weight:600}td.t{text-align:left}tr+tr td{border-top:1px solid var(--line)}
 .kv{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
 .note{border-left:3px solid #2d5a43;padding:6px 10px;color:var(--mu);font-size:12px;margin-top:10px}
-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:536px;margin:0 auto;height:58px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:flex}
+nav{position:fixed;z-index:50;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:536px;margin:0 auto;height:58px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:flex}
 nav button{flex:1;background:none;border:0;color:var(--mu);font:600 10px system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px}nav button.on{color:var(--ac)}
 #mchart,#fs,#mchart svg,#fs svg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}#mchart svg text,#fs svg text{pointer-events:none}
 </style>
@@ -139,21 +139,21 @@ async function loadTeamNews(m){
  }catch(e){teamNewsCache.set(id,"error");if(target())target().textContent="Team news could not be loaded. Please check again later."}
 }
 function mrow(m){const o=S.open===key(m);
- return '<div><button class="row" data-o="'+key(m)+'" aria-expanded="'+o+'"><span class="s" style="width:38px">'+m[1]+'</span><span style="flex:1;min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px">'+bd(m[2],22)+m[2]+'</span><span style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;margin-top:4px">'+bd(m[3],22)+m[3]+'</span></span><span style="width:92px"><span class="s" style="display:flex;justify-content:space-between;margin-bottom:3px"><span>'+Math.round(m[4])+"</span><span>"+Math.round(m[5])+"</span><span>"+Math.round(m[6])+"</span></span>"+bar(m[4],m[5],m[6],6)+"</span></button>"+(o?detail(m):"")+"</div>"}
-function gapCard(){const g=D.up.filter(m=>m[9]!=null).map(m=>{const x=[[m[2]+" win",m[4],m[9]],["Draw",m[5],m[10]],[m[3]+" win",m[6],m[11]]].map(y=>({o:y[0],mod:y[1],mk:y[2],diff:y[1]-y[2]})).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff))[0];x.m=m;x.pr=[m[2],m[3]].filter(t=>(D.promoted||[]).indexOf(t)>=0);return x}).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff)).slice(0,3);
- if(!g.length)return"";return hd("Biggest model vs market gaps")+g.map(x=>card("<b>"+x.m[2]+" v "+x.m[3]+'</b><div style="margin:4px 0">'+x.o+": model "+Math.round(x.mod)+"%, market "+Math.round(x.mk)+'% <b style="color:'+(x.diff>0?"var(--ac)":"var(--bad)")+'">('+(x.diff>0?"+":"\u2212")+Math.abs(Math.round(x.diff))+' pts)</b></div><div class="s">'+(x.pr.length?x.pr.join(" and ")+(x.pr.length>1?" are":" is")+" newly promoted, so the model has little to go on. The market knows more.":"A big gap usually means the market knows something the model cannot see, such as injuries or lineups.")+"</div>")).join("")}
+ return '<div><button class="row" data-o="'+key(m)+'" aria-expanded="'+o+'"><span class="s" style="width:54px;flex:none;white-space:nowrap">'+m[1]+'</span><span style="flex:1;min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px">'+bd(m[2],22)+m[2]+'</span><span style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;margin-top:4px">'+bd(m[3],22)+m[3]+'</span></span><span style="width:92px"><span class="s" style="display:flex;justify-content:space-between;margin-bottom:3px"><span>'+Math.round(m[4])+"</span><span>"+Math.round(m[5])+"</span><span>"+Math.round(m[6])+"</span></span>"+bar(m[4],m[5],m[6],6)+"</span></button>"+(o?detail(m):"")+"</div>"}
+function gapCard(){const g=D.up.filter(m=>m[9]!=null).map(m=>{const x=[[m[2]+" win",m[4],m[9]],["Draw",m[5],m[10]],[m[3]+" win",m[6],m[11]]].map(y=>{const mod=Math.round(y[1]),mk=Math.round(y[2]);return{o:y[0],mod,mk,diff:mod-mk}}).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff))[0];x.m=m;x.pr=[m[2],m[3]].filter(t=>(D.promoted||[]).indexOf(t)>=0);return x}).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff)).slice(0,3);
+ if(!g.length)return"";return hd("Biggest model vs market gaps")+g.map(x=>card("<b>"+x.m[2]+" v "+x.m[3]+'</b><div style="margin:4px 0">'+x.o+": model "+x.mod+"%, market "+x.mk+'% <b style="color:'+(x.diff>0?"var(--ac)":"var(--bad)")+'">('+(x.diff>0?"+":"\u2212")+Math.abs(x.diff)+' pts)</b></div><div class="s">'+(x.pr.length?x.pr.join(" and ")+(x.pr.length>1?" are":" is")+" newly promoted, so the model has little to go on. The market knows more.":"This is the difference between FootIQ’s current estimate and the market estimate. The model does not yet adjust for confirmed lineups or injuries.")+"</div>")).join("")}
 const HS=()=>!!(D.sim&&Object.keys(D.sim).length);
 function homeNoUp(){const r=D.rec,tr=Object.entries(D.sim).sort((x,y)=>y[1][0]-x[1][0]).slice(0,3);
  return card('<div style="font-weight:700">Next round not listed yet</div><div class="s" style="margin-top:6px">The next fixtures appear here when football-data lists them, usually a day or two before the matches.</div>')
  +'<div style="display:flex;gap:8px;margin-top:12px">'+[[r.n,"Played"],[r.ml.toFixed(3),"Model log loss"],[r.kl.toFixed(3),"Market log loss"]].map(x=>'<div class="card" style="flex:1;margin:0;text-align:center;padding:9px"><div style="font-weight:800;font-size:17px">'+x[0]+'</div><div class="s" style="font-size:10px">'+x[1]+"</div></div>").join("")+"</div>"
- +(!HS()?"":hd("Title race","Season")+card(tr.map(x=>'<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-top:6px"><div style="width:84px">'+x[0]+'</div><div style="flex:1;height:8px;border-radius:4px;background:var(--line)"><div style="width:'+x[1][0]+'%;height:8px;border-radius:4px;background:var(--ac)"></div></div><b style="width:42px;text-align:right">'+x[1][0]+"%</b></div>").join("")))}
+ +(!HS()?"":hd("Title race","Top 3 contenders")+card(tr.map(x=>'<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-top:6px"><div style="width:84px">'+x[0]+'</div><div style="flex:1;height:8px;border-radius:4px;background:var(--line)"><div style="width:'+x[1][0]+'%;height:8px;border-radius:4px;background:var(--ac)"></div></div><b style="width:42px;text-align:right">'+x[1][0]+"%</b></div>").join("")))}
 function home(){if(!D.up.length)return homeNoUp();const f=D.up[0],h=T[f[2]],a=T[f[3]],r=D.rec;
  const tr=Object.entries(D.sim).sort((x,y)=>y[1][0]-x[1][0]).slice(0,3);
  return card('<div class="s" style="color:var(--ac);letter-spacing:.06em">FEATURED \u00b7 '+fd(f[0]).split(" ")[0].toUpperCase().slice(0,3)+" "+f[1]+'</div><div style="display:flex;justify-content:space-around;align-items:center;margin:12px 0 10px"><div style="text-align:center">'+bd(f[2],44)+'<div style="font-weight:700;margin-top:6px">'+f[2]+'</div><div style="margin-top:4px">'+dots(h.f)+'</div></div><span class="s">vs</span><div style="text-align:center">'+bd(f[3],44)+'<div style="font-weight:700;margin-top:6px">'+f[3]+'</div><div style="margin-top:4px">'+dots(a.f)+"</div></div></div>"+bar(f[4],f[5],f[6],10)+'<div style="display:flex;justify-content:space-between;font-weight:700;font-size:12px;margin-top:5px"><span style="color:var(--ac)">'+Math.round(f[4])+'%</span><span class="s">'+Math.round(f[5])+'%</span><span style="color:var(--am)">'+Math.round(f[6])+"%</span></div>")
  +'<div style="display:flex;gap:8px;margin-top:12px">'+[[r.n,"Played"],[r.ml.toFixed(3),"Model log loss"],[r.kl.toFixed(3),"Market log loss"]].map(x=>'<div class="card" style="flex:1;margin:0;text-align:center;padding:9px"><div style="font-weight:800;font-size:17px">'+x[0]+'</div><div class="s" style="font-size:10px">'+x[1]+"</div></div>").join("")+"</div>"
  +hd("Next matches","<span data-t='matches' style='cursor:pointer'>See all</span>")+card(D.up.slice(1,4).map(mrow).join(""))
- +gapCard()+(!HS()?"":hd("Title race","Season")+card(tr.map(x=>'<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-top:6px"><div style="width:84px">'+x[0]+'</div><div style="flex:1;height:8px;border-radius:4px;background:var(--line)"><div style="width:'+x[1][0]+'%;height:8px;border-radius:4px;background:var(--ac)"></div></div><b style="width:42px;text-align:right">'+x[1][0]+"%</b></div>").join("")))
- +'<div class="note">Lower log loss is better. The market is still slightly ahead of the model. Simulations and probabilities use results and shots only.</div>'}
+ +gapCard()+(!HS()?"":hd("Title race","Top 3 contenders")+card(tr.map(x=>'<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-top:6px"><div style="width:84px">'+x[0]+'</div><div style="flex:1;height:8px;border-radius:4px;background:var(--line)"><div style="width:'+x[1][0]+'%;height:8px;border-radius:4px;background:var(--ac)"></div></div><b style="width:42px;text-align:right">'+x[1][0]+"%</b></div>").join("")))
+ +'<div class="note">Lower log loss is better. The market is still slightly ahead of the model. The current prediction model uses historical results and shots; it does not yet adjust probabilities for injuries or confirmed starting lineups.</div>'}
 function matches(){let h='<div class="chips"><button data-v="up" class="'+(S.view==="up"?"on":"")+'">Upcoming</button><button data-v="res" class="'+(S.view==="res"?"on":"")+'">Results</button></div>';
  if(S.view==="up"&&!D.up.length)h+='<div class="note">Next round not listed yet. Fixtures appear when football-data lists them, usually a day or two before the matches.</div>';if(S.view==="up"){let last="";D.up.forEach(m=>{if(m[0]!==last){last=m[0];h+=hd(fd(m[0]),D.up.filter(x=>x[0]===m[0]).length+" matches")+'<div class="card" style="padding:2px 12px">'+D.up.filter(x=>x[0]===m[0]).map(mrow).join("")+"</div>"}})}
  else{const R=D.res.slice(-20).reverse();let last="";R.forEach(r=>{if(r[0]!==last){last=r[0];h+=hd(fd(r[0]))+'<div class="card" style="padding:2px 12px">'+R.filter(x=>x[0]===r[0]).map(x=>'<div class="row" style="cursor:default"><span style="flex:1;font-size:13px;font-weight:600">'+x[1]+'</span><b style="font-size:15px">'+x[3]+" \u2013 "+x[4]+'</b><span style="flex:1;text-align:right;font-size:13px;font-weight:600">'+x[2]+"</span></div>").join("")+"</div>"}})}
@@ -320,14 +320,13 @@ if(s==="POSTPONED")return["PP","var(--bad)"];
 if(s==="SUSPENDED")return["SUSP","var(--bad)"];
 if(s==="CANCELLED")return["CXL","var(--bad)"];
 return[String(s||"?"),"var(--mu)"]}
-function pick(rows){const t=Date.now(),k=r=>Math.abs(Date.parse(r.utc_date)-t)||0;
-return rows.slice().sort((a,b)=>(LIVE(b.status)-LIVE(a.status))||k(a)-k(b)).slice(0,8).sort((a,b)=>(LIVE(b.status)-LIVE(a.status))||Date.parse(a.utc_date)-Date.parse(b.utc_date))}
+function pick(rows){return rows.filter(r=>LIVE(r.status)).slice().sort((a,b)=>Date.parse(a.utc_date)-Date.parse(b.utc_date)).slice(0,8)}
 function row(m){const s=lab(m),d=new Date(m.utc_date),same=!isNaN(d)&&d.toDateString()===new Date().toDateString();
 const sc=m.home_goals==null||m.away_goals==null?"v":m.home_goals+" \u2013 "+m.away_goals;
 return'<div class="row" style="cursor:default"><span style="width:46px;flex:none"><b style="font-size:12px;color:'+s[1]+'">'+esc2(s[0])+"</b>"+(same||isNaN(d)?"":'<br><span class="s">'+d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+"</span>")+'</span><span style="flex:1;font-size:13px;font-weight:600">'+esc2(q(m.home))+'</span><b style="font-size:15px">'+sc+'</b><span style="flex:1;text-align:right;font-size:13px;font-weight:600">'+esc2(q(m.away))+"</span></div>"}
 function liveHTML(){const all=LV||[],rows=pick(all.filter(r=>r.comp===COMP[K])),n=rows.filter(r=>LIVE(r.status)).length;let body;
 if(!LV)body=LVERR?'<div class="s">Live feed unavailable ('+esc2(LVERR)+"). Scores will appear when it reconnects.</div>":'<div class="s">Loading live scores\u2026</div>';
-else if(!rows.length)body='<div class="s">No matches for this league between yesterday and tomorrow.</div>';
+else if(!rows.length)body='<div class="s">No matches are currently in play in this league. Upcoming fixtures are listed separately below.</div>';
 else body=rows.map(row).join("");
 let ft="";
 if(LV){const mx=Math.max.apply(null,all.map(r=>Date.parse(r.updated_at)).filter(x=>x>0));
@@ -366,8 +365,7 @@ if(s==="POSTPONED")return["PP","var(--bad)"];
 if(s==="SUSPENDED")return["SUSP","var(--bad)"];
 if(s==="CANCELLED")return["CXL","var(--bad)"];
 return[String(s||"?"),"var(--mu)"]}
-function pick(rows){const t=Date.now(),k=r=>Math.abs(Date.parse(r.utc_date)-t)||0,L=rows.filter(r=>LIVE(r.status)).length,n=L>=4?Math.min(L,12):4;
-return rows.slice().sort((a,b)=>(LIVE(b.status)-LIVE(a.status))||k(a)-k(b)).slice(0,n).sort((a,b)=>(LIVE(b.status)-LIVE(a.status))||Date.parse(a.utc_date)-Date.parse(b.utc_date))}
+function pick(rows){return rows.filter(r=>LIVE(r.status)).slice().sort((a,b)=>Date.parse(a.utc_date)-Date.parse(b.utc_date)).slice(0,12)}
 function row(m){const s=lab(m),d=new Date(m.utc_date),same=!isNaN(d)&&d.toDateString()===new Date().toDateString();
 const sc=m.home_goals==null||m.away_goals==null?"v":m.home_goals+" \u2013 "+m.away_goals;
 return'<div class="row" style="cursor:default"><span style="width:46px;flex:none"><b style="font-size:12px;color:'+s[1]+'">'+esc2(s[0])+"</b>"+(same||isNaN(d)?"":'<br><span class="s">'+d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+"</span>")+'</span><span style="flex:1;font-size:13px;font-weight:600">'+nm(m.home)+'</span><b style="font-size:15px">'+sc+'</b><span style="flex:1;text-align:right;font-size:13px;font-weight:600">'+nm(m.away)+"</span></div>"}
