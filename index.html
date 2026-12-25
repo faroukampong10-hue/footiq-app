@@ -891,7 +891,7 @@ try{const t=await sbTok();const r=await fetch(SB.url+"/functions/v1/paystack-pay
 if(r.status===503){say("Payments are not switched on yet. Please try again soon.");return}
 if(!j.url){say("Could not start the payment. Try again.");return}
 location.href=j.url}catch(e){say("Could not start the payment. Check your connection.")}}
-document.addEventListener("click",e=>{if(e.target.closest("[data-pro-buy]"))proBuy()});
+window.__isPro=isPro;document.addEventListener("click",e=>{if(e.target.closest("[data-pro-buy]"))proBuy()});
 setTimeout(proRefresh,3500);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")proRefresh()});
 try{if(/[?&]pro=1\b/.test(location.search)){history.replaceState(null,"",location.pathname);let n=0;const pt=setInterval(()=>{n++;proRefresh();if(isPro()||n>=14)clearInterval(pt)},3000)}}catch(e){}
@@ -1030,6 +1030,8 @@ function sheetHTML(){
  return [
  '<div style="width:100%;max-width:520px;max-height:92vh;overflow:auto;background:var(--card);color:var(--tx);border-radius:20px 20px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));font:500 14px system-ui">',
  '<div style="display:flex;justify-content:space-between;align-items:center;padding:2px 2px 8px"><b style="font-size:20px">Settings</b><button data-setclose style="background:none;border:0;color:var(--mu);font-size:23px;min-width:40px;min-height:40px">×</button></div>',
+ sec("FootIQ Pro"),
+ row("★","FootIQ Pro",(window.__isPro&&window.__isPro())?"Active":"Upgrade \u00b7 GHS 10 / 30 days",'data-opena="1"'),
  sec("Preferences"),
  row("◉","Theme",theme().charAt(0).toUpperCase()+theme().slice(1),'data-theme-open="1"'),
  sec("Time & date"),
