@@ -107,6 +107,7 @@ function modelMarkets(m){
  +'<div class="card"><b>6. Most likely exact scores</b>'+exact.map(x=>marketOption("cs_"+x.h+"_"+x.a,x.h+" – "+x.a,x.p)).join("")+'</div>'
  +'<div class="note">These are model estimates calculated from expected goals, not live bookmaker prices. Asian handicap rows show win probability only; push and lose outcomes are described above. They do not guarantee an outcome.</div></div>';
 }
+window.__fiqMatchPanels={markets:modelMarkets,teamNews:teamNews,loadTeamNews:loadTeamNews};
 function detail(m){const h=T[m[2]],a=T[m[3]],id=key(m),newsOpen=S.teamNewsOpen===id,marketOpen=S.marketOpen===id;loadTeamNews(m);
  return '<div style="padding:4px 0 10px"><div style="display:flex;gap:8px;margin:0 0 10px"><button data-team-news-toggle="'+id+'" aria-expanded="'+newsOpen+'" style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx);font:700 13px system-ui"><span style="font-size:18px">🩺</span> Team news '+(newsOpen?"⌃":"⌄")+'</button><button data-market-toggle="'+id+'" aria-expanded="'+marketOpen+'" style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx);font:700 13px system-ui"><span style="font-size:18px">📊</span> Markets '+(marketOpen?"⌃":"⌄")+'</button></div>'+(newsOpen?teamNews(m):"")+(marketOpen?modelMarkets(m):"")+bar(m[4],m[5],m[6],12)
  +'<div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;margin-top:5px"><span style="color:var(--ac)">'+Math.round(m[4])+'%</span><span style="color:var(--mu)">'+Math.round(m[5])+'%</span><span style="color:var(--am)">'+Math.round(m[6])+'%</span></div>'
@@ -1214,3 +1215,39 @@ if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("messag
 </script>
 </body>
 </html>
+
+/* FootIQ step: dedicated Market and Team news match tabs with native phone-back navigation */
+(function(){
+const labels={ov:"Overview",lu:"Lineups",su:"Statistics",tb:"Table",mk:"Market",tn:"Team news"};
+function tabButtons(){
+ const c=document.querySelector("#v .chips");if(!c||S.tab!=="match")return;
+ [["mk","Market"],["tn","Team news"]].forEach(([id,label])=>{if(!c.querySelector('[data-mtab="'+id+'"]')){const b=document.createElement("button");b.dataset.mtab=id;b.textContent=label;c.appendChild(b)}});
+ const active=S.mt&&S.mt.tab||"ov";
+ c.querySelectorAll("[data-mtab]").forEach(b=>b.classList.toggle("on",b.dataset.mtab===active));
+}
+function panel(){
+ if(S.tab!=="match"||!S.mt)return;
+ const m=S.mt,mb=document.getElementById("mb");if(!mb)return;
+ const tab=m.tab||"ov",isNew=tab==="mk"||tab==="tn";
+ let hx=document.getElementById("fiq-match-subpage");
+ if(!isNew){if(hx)hx.remove();mb.style.display="";return}
+ mb.style.display="none";
+ if(!hx){hx=document.createElement("div");hx.id="fiq-match-subpage";mb.parentNode.insertBefore(hx,mb.nextSibling)}
+ const title=labels[tab],back='<button data-mtab-back="1" style="display:flex;align-items:center;gap:7px;margin:0 0 14px;padding:8px 0;border:0;background:none;color:var(--ac);font:700 14px system-ui;min-height:44px">‹ Back to match</button>';
+ const x=window.__mdl&&window.__mdl(m),u=x&&x.u;
+ if(tab==="mk"){
+  hx.innerHTML=back+'<div style="font-size:21px;font-weight:800;margin:0 0 12px">Market</div>'+(u&&window.__fiqMatchPanels?window.__fiqMatchPanels.markets(u):'<div class="note">Market estimates are not available for this fixture.</div>');
+ }else{
+  hx.innerHTML=back+'<div style="font-size:21px;font-weight:800;margin:0 0 12px">Injuries &amp; team news</div>'+(u&&window.__fiqMatchPanels?window.__fiqMatchPanels.teamNews(u):'<div class="note">Team news is not available for this fixture.</div>');
+  if(u&&window.__fiqMatchPanels)window.__fiqMatchPanels.loadTeamNews(u);
+ }
+}
+const R=render;
+render=function(){R();try{if(S.tab==="match"){tabButtons();panel()}}catch(e){}};
+document.addEventListener("click",e=>{if(e.target.closest("[data-mtab-back]")){S.mt.tab="ov";render();return}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-mtab]");if(!b||S.tab!=="match")return;const id=b.dataset.mtab;if(id==="mk"||id==="tn"){window.scrollTo(0,0);}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-mtab]");if(!b||S.tab!=="match")return;const id=b.dataset.mtab;if(!labels[id])return;if(id==="mk"||id==="tn"){/* existing match-tab handler updates S.mt.tab */setTimeout(()=>{if(S.mt){S.mt.tab=id;render();window.scrollTo(0,0)}},0)}});
+let backLock=false;
+addEventListener("popstate",e=>{if(!e.state||!e.state.fiqMatchPanel)return;const m=S.mt;if(m&&S.tab==="match"){m.tab=e.state.tab||"ov";backLock=true;render();window.scrollTo(0,0);backLock=false}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-mtab]");if(!b||S.tab!=="match"||backLock)return;const id=b.dataset.mtab;if(id!=="mk"&&id!=="tn")return;const previous=S.mt&&S.mt.tab||"ov";try{history.pushState({fiqMatchPanel:true,tab:previous},"")}catch(e){}});
+})();
