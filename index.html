@@ -491,7 +491,7 @@ const CMP=CMPX;
 const ti=TABS.findIndex(t=>t[0]==="table");if(ti>=0)TABS.splice(ti,1);
 let stack=[],last="",pop=false,started=false,armed=0;
 const snap=()=>({tab:S.tab,view:S.view,team:S.team,K:K,mt:S.mt||null,mf:S.mf||"",tbf:S.tbFrom||""});
-const idOf=s=>s.tab+"|"+(s.tab==="team"?s.team:"")+"|"+(s.tab==="match"&&s.mt?s.mt.comp+s.mt.home+s.mt.away+s.mt.utc:"");
+const idOf=s=>s.tab+"|"+(s.view||"")+"|"+(s.tab==="team"?s.team:"")+"|"+(s.tab==="match"&&s.mt?s.mt.comp+s.mt.home+s.mt.away+s.mt.utc+":"+(s.mt.tab||"ov"):"");
 function save(){try{sessionStorage.setItem("fiq_nav",JSON.stringify({stack:stack}))}catch(e){}}
 function toast(t){let d=document.getElementById("toast");if(!d){d=document.createElement("div");d.id="toast";d.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:18px;padding:8px 14px;font-size:13px;z-index:9";document.body.appendChild(d)}d.textContent=t;d.style.display="block";setTimeout(()=>{d.style.display="none"},2000)}
 function restore(s){pop=true;S.tab=s.tab;S.view=s.view;S.team=s.team;S.mt=s.mt;S.mf=s.mf;S.tbFrom=s.tbf;
@@ -518,7 +518,7 @@ const tm=e.target.closest("[data-tm]");if(tm&&S.tab==="match")S.tbFrom="match";
 const t=e.target.closest("[data-t]");
 if(t&&S.tab==="team"&&S.tbFrom==="match"&&t.dataset.t==="table"){e.stopImmediatePropagation();S.tbFrom="";if(stack.length>1)history.back();else{S.tab="match";render()}return}
 if(t)S.tbFrom="";
-if(e.target.closest("[data-mb]")&&stack.length>1){e.stopImmediatePropagation();history.back();return}
+const back=e.target.closest("[data-mb],[data-back],[data-nav-back],.back-button");if(back){e.stopImmediatePropagation();if(stack.length>1)history.back();else{S.tab=S.mf||"home";S.view="up";render();window.scrollTo(0,0)}return}
 if(e.target.closest("[data-lt]")){e.stopImmediatePropagation();S.tab="table";window.scrollTo(0,0);render();return}
 const o=e.target.closest("[data-o]");if(o&&D&&D.up&&CMP[K]){const m=D.up.find(x=>key(x)===o.dataset.o);if(m){e.stopImmediatePropagation();open(CMP[K],m[2],m[3],m[0]+"T"+m[1]+":00Z","TIMED","","");return}}
 const r=e.target.closest(".row");if(r&&!r.dataset.mt&&S.tab==="matches"&&S.view==="res"&&CMP[K]){const s=r.querySelectorAll(":scope>span");if(s.length===2){const h=s[0].textContent.replace(/\u2019/g,"'"),a=s[1].textContent.replace(/\u2019/g,"'"),x=D.res.find(y=>y[1]===h&&y[2]===a);if(x){e.stopImmediatePropagation();open(CMP[K],h,a,x[0]+"T12:00:00Z","FINISHED",x[3],x[4])}}}
