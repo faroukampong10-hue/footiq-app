@@ -184,25 +184,30 @@ function mChips(f){const MO=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Se
  return'<div class="chips" style="flex-wrap:nowrap;overflow-x:auto">'+b("all","All season")+b("30","Last 30d")+b("14","Last 14d")+seen.map(m=>b(m,MO[+m.slice(5,7)-1])).join("")+"</div>"
  +(f.n?'<div class="s" style="margin-top:6px">'+mDate(f.first)+" – "+mDate(f.last,1)+" · "+f.n+" matches</div>":"")}
 function challengerReport(f){
- const hist=D.res,mr=D.mr,rows=[];
+ const hist=D.res,mr=D.mr,split=Math.floor(hist.length*.6),halves=[2,3,4,5,8,12,1e6],shrinks=[2,3,5,8];
  const avg=(xs,k)=>xs.reduce((v,x)=>v+(+x[k]||0),0)/Math.max(1,xs.length);
  const pois=l=>{const p=[Math.exp(-l)];for(let g=1;g<=9;g++)p[g]=p[g-1]*l/g;const z=p.reduce((a,b)=>a+b,0);return p.map(v=>v/z)};
  const score=(home,away)=>{const ph=pois(home),pa=pois(away);let H=0,Q=0,A=0;for(let h=0;h<10;h++)for(let a=0;a<10;a++){const v=ph[h]*pa[a];if(h>a)H+=v;else if(h===a)Q+=v;else A+=v}const z=H+Q+A;return[H/z,Q/z,A/z]};
- for(let i=f.lo;i<=f.hi&&i<hist.length&&i<mr.length;i++){
-  const r=hist[i],m=mr[i],date=r[0],home=r[1],away=r[2],out=m[6],oi={H:0,D:1,A:2}[out];
-  if(oi==null||!m.slice(3,6).every(v=>Number.isFinite(+v)&&+v>0))continue;
-  const prev=hist.slice(0,i).filter(x=>x[0]<date),hs=prev.filter(x=>x[1]===home||x[2]===home).slice(-8),as=prev.filter(x=>x[1]===away||x[2]===away).slice(-8);
-  if(hs.length<4||as.length<4)continue;
-  const lgH=avg(prev,3),lgA=avg(prev,4),lg=(lgH+lgA)/2;if(!Number.isFinite(lg)||lg<=0)continue;
-  const stats=(team,rs)=>{let gf=0,ga=0;rs.forEach(x=>{const ih=x[1]===team;gf+=ih?+x[3]:+x[4];ga+=ih?+x[4]:+x[3]});return{gf:(gf+lg*3)/(rs.length+3),ga:(ga+lg*3)/(rs.length+3)}};
-  const h=stats(home,hs),a=stats(away,as),lh=Math.max(.15,Math.min(4,lgH*(h.gf/lg)*(a.ga/lg))),la=Math.max(.15,Math.min(4,lgA*(a.gf/lg)*(h.ga/lg)));
-  const p=score(lh,la),mk=m.slice(3,6).map(v=>+v/100);
-  rows.push({p,mk,oi,hit:p.indexOf(Math.max(...p))===oi,mhit:mk.indexOf(Math.max(...mk))===oi,ll:-Math.log(Math.max(1e-9,p[oi])),ml:-Math.log(Math.max(1e-9,mk[oi])),br:p.reduce((v,x,j)=>v+(x-(j===oi?1:0))**2,0),mbr:mk.reduce((v,x,j)=>v+(x-(j===oi?1:0))**2,0)});
+ const predict=(i,par)=>{const r=hist[i],prev=hist.slice(0,i).filter(x=>x[0]<r[0]),hs=prev.filter(x=>x[1]===r[1]||x[2]===r[1]).slice(-8),as=prev.filter(x=>x[1]===r[2]||x[2]===r[2]).slice(-8);if(hs.length<4||as.length<4)return null;
+  const lgH=avg(prev,3),lgA=avg(prev,4),lg=(lgH+lgA)/2;if(!Number.isFinite(lg)||lg<=0)return null;
+  const stats=(team,rs)=>{let gf=0,ga=0,sw=0;rs.forEach((x,z)=>{const w=par.half>=1e6?1:Math.pow(.5,(rs.length-1-z)/par.half),ih=x[1]===team;gf+=(ih?+x[3]:+x[4])*w;ga+=(ih?+x[4]:+x[3])*w;sw+=w});return{gf:(gf+lg*par.shrink)/(sw+par.shrink),ga:(ga+lg*par.shrink)/(sw+par.shrink)}};
+  const h=stats(r[1],hs),a=stats(r[2],as),lh=Math.max(.15,Math.min(4,lgH*(h.gf/lg)*(a.ga/lg))),la=Math.max(.15,Math.min(4,lgA*(a.gf/lg)*(h.ga/lg)));return score(lh,la)};
+ const outcome=i=>{const m=mr[i],oi=m&&{H:0,D:1,A:2}[m[6]];return oi==null||!m.slice(3,6).every(v=>Number.isFinite(+v)&&+v>0)?null:{oi,mk:m.slice(3,6).map(v=>+v/100)}};
+ const loss=(p,o)=>-Math.log(Math.max(1e-9,p[o]));
+ let best=null,devN=0;
+ halves.forEach(half=>shrinks.forEach(shrink=>{const par={half,shrink};let s=0,n=0;for(let i=0;i<split&&i<hist.length&&i<mr.length;i++){const o=outcome(i),p=o&&predict(i,par);if(!o||!p)continue;s+=loss(p,o.oi);n++}if(n>0&&(!best||s/n<best.loss)){best={...par,loss:s/n};devN=n}}));
+ if(!best||devN<15)return hd("FootIQ Challenger","Recent-form model research")+card('<div class="s">Not enough earlier matches to tune and independently test the upgraded challenger. At least 15 development predictions are required.</div>');
+ const rows=[];
+ for(let i=Math.max(f.lo,split);i<=f.hi&&i<hist.length&&i<mr.length;i++){
+  const o=outcome(i),p=o&&predict(i,best),old=o&&predict(i,{half:1e6,shrink:3});if(!o||!p||!old)continue;
+  rows.push({p,old,mk:o.mk,oi:o.oi});
  }
- if(!rows.length)return hd("FootIQ Challenger")+card('<div class="s">Not enough earlier match data with bookmaker prices in this period to test the challenger yet.</div>');
- const n=rows.length,hit=rows.filter(x=>x.hit).length,mhit=rows.filter(x=>x.mhit).length,ll=rows.reduce((v,x)=>v+x.ll,0)/n,ml=rows.reduce((v,x)=>v+x.ml,0)/n,br=rows.reduce((v,x)=>v+x.br,0)/n,mbr=rows.reduce((v,x)=>v+x.mbr,0)/n;
- const better=ll<ml?"Challenger had lower log loss":ll>ml?"Bookmaker market had lower log loss":"They had equal log loss";
- return hd("FootIQ Challenger","Recent-form goals model")+card('<div style="font-weight:800;margin-bottom:6px">Independent test · '+n+' matches</div><div class="s">Uses only results available before each match: each team’s recent goals scored and conceded, adjusted towards the league average. It does not use the existing FootIQ model probabilities.</div><table style="margin-top:8px"><thead><tr><th class="t"></th><th>Challenger</th><th>Market</th></tr></thead><tbody><tr><td class="t">Correct picks</td><td>'+(hit/n*100).toFixed(1)+'%</td><td>'+(mhit/n*100).toFixed(1)+'%</td></tr><tr><td class="t">Log loss ↓</td><td>'+ll.toFixed(3)+'</td><td>'+ml.toFixed(3)+'</td></tr><tr><td class="t">Brier score ↓</td><td>'+br.toFixed(3)+'</td><td>'+mbr.toFixed(3)+'</td></tr></tbody></table><div class="s" style="margin-top:7px">'+better+'. Lower log loss and Brier are better. The test skips matches where either team has fewer than four previous results.</div><div class="note">Experimental research model only. It is not proven to beat bookmakers and must not be used as a betting signal. Historical results do not guarantee future performance.</div>');
+ if(!rows.length)return hd("FootIQ Challenger","Recent-form model research")+card('<div class="s">The independent holdout period has too few matches with bookmaker prices and at least four previous results per team.</div>');
+ const metric=(key)=>{const n=rows.length;return{acc:rows.filter(x=>x[key].indexOf(Math.max(...x[key]))===x.oi).length/n,ll:rows.reduce((s,x)=>s+loss(x[key],x.oi),0)/n,br:rows.reduce((s,x)=>s+x[key].reduce((v,p,j)=>v+(p-(j===x.oi?1:0))**2,0),0)/n}};
+ const v2=metric("p"),v1=metric("old"),market=metric("mk"),cell=x=>'<td>'+ (x.acc*100).toFixed(1)+'%</td><td>'+x.ll.toFixed(3)+'</td><td>'+x.br.toFixed(3)+'</td>';
+ const winner=v2.ll<market.ll?"Upgraded challenger had lower log loss":v2.ll>market.ll?"Bookmaker market had lower log loss":"Upgraded challenger and market had equal log loss";
+ const halfLabel=best.half>=1e6?"No decay":best.half+" matches";
+ return hd("FootIQ Challenger","Recency-weighted goals model · v2")+card('<div style="font-weight:800;margin-bottom:6px">Independent holdout test · '+rows.length+' matches</div><div class="s">The first 60% of the season is used to select settings; the final 40% is kept for testing. Only results available before each match are used. The upgraded model gives more weight to recent results. It does not use the live FootIQ probabilities.</div><div class="s" style="margin-top:8px">Settings selected on '+devN+' development predictions: recent-form half-life '+halfLabel+'; league-average shrinkage '+best.shrink+'.</div><div style="overflow-x:auto"><table style="margin-top:8px;min-width:430px"><thead><tr><th class="t">Measure</th><th>Upgraded</th><th>Old</th><th>Market</th></tr></thead><tbody><tr><td class="t">Correct picks</td>'+cell(v2).split("</td><td>").slice(0,1).join("")+'</td><td>'+(v1.acc*100).toFixed(1)+'%</td><td>'+(market.acc*100).toFixed(1)+'%</td></tr><tr><td class="t">Log loss ↓</td><td>'+v2.ll.toFixed(3)+'</td><td>'+v1.ll.toFixed(3)+'</td><td>'+market.ll.toFixed(3)+'</td></tr><tr><td class="t">Brier score ↓</td><td>'+v2.br.toFixed(3)+'</td><td>'+v1.br.toFixed(3)+'</td><td>'+market.br.toFixed(3)+'</td></tr></tbody></table></div><div class="s" style="margin-top:7px">'+winner+'. Lower log loss and Brier are better. Old means the original equal-weight recent-goals challenger.</div><div class="note">Experimental model research only. This does not prove a betting edge. The available current-season feed does not contain match-by-match xG or shot data, so this version does not pretend to use them. Historical results do not guarantee future performance.</div>');
 }
 function modelTrendChart(R,f){
  const pts=[[],[]];let sums=[0,0],count=0;
