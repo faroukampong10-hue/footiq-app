@@ -107,46 +107,15 @@ function modelMarkets(m){
  +'<div class="card"><b>6. Most likely exact scores</b>'+exact.map(x=>marketOption("cs_"+x.h+"_"+x.a,x.h+" – "+x.a,x.p)).join("")+'</div>'
  +'<div class="note">These are model estimates calculated from expected goals, not live bookmaker prices. Asian handicap rows show win probability only; push and lose outcomes are described above. They do not guarantee an outcome.</div></div>';
 }
-window.__fiqMatchPanels={markets:modelMarkets,teamNews:teamNews,loadTeamNews:loadTeamNews};
-function detail(m){const h=T[m[2]],a=T[m[3]],id=key(m),newsOpen=S.teamNewsOpen===id,marketOpen=S.marketOpen===id;loadTeamNews(m);
- return '<div style="padding:4px 0 10px"><div style="display:flex;gap:8px;margin:0 0 10px"><button data-team-news-toggle="'+id+'" aria-expanded="'+newsOpen+'" style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx);font:700 13px system-ui"><span style="font-size:18px">🩺</span> Team news '+(newsOpen?"⌃":"⌄")+'</button><button data-market-toggle="'+id+'" aria-expanded="'+marketOpen+'" style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx);font:700 13px system-ui"><span style="font-size:18px">📊</span> Markets '+(marketOpen?"⌃":"⌄")+'</button></div>'+(newsOpen?teamNews(m):"")+(marketOpen?modelMarkets(m):"")+bar(m[4],m[5],m[6],12)
+function detail(m){const h=T[m[2]],a=T[m[3]];
+ return '<div style="padding:4px 0 10px">'+bar(m[4],m[5],m[6],12)
  +'<div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;margin-top:5px"><span style="color:var(--ac)">'+Math.round(m[4])+'%</span><span style="color:var(--mu)">'+Math.round(m[5])+'%</span><span style="color:var(--am)">'+Math.round(m[6])+'%</span></div>'
  +'<div class="s" style="display:flex;justify-content:space-between"><span>'+m[2]+"</span><span>Draw</span><span>"+m[3]+"</span></div>"
  +'<div class="s" style="margin-top:8px">Expected goals '+m[7].toFixed(1)+" – "+m[8].toFixed(1)+'</div>'
  +'<div class="kv" style="margin-top:8px"><span>'+dots(h.f)+'</span><span class="s">Last 5</span><span>'+dots(a.f)+'</span></div>'
  +'<div class="kv"><b>'+h.pos+"th · "+h.Pts+' pts</b><span class="s">Position</span><b>'+a.pos+"th · "+a.Pts+" pts</b></div>"
- +'<div class="note">'+(m[9]!=null?"Market probabilities are shown in the Markets panel. ":"Bookmaker odds are not available for this fixture. ")+"Team news and lineup data are shown separately and do not yet adjust the model probabilities.</div></div>"}
-const teamNewsCache=new Map();
-document.addEventListener("click",e=>{const n=e.target.closest("[data-team-news-toggle]");if(n){const id=n.dataset.teamNewsToggle;S.teamNewsOpen=S.teamNewsOpen===id?null:id;render();return}const m=e.target.closest("[data-market-toggle]");if(m){const id=m.dataset.marketToggle;S.marketOpen=S.marketOpen===id?null:id;render();return}const f=e.target.closest("[data-market-fav]");if(f){const id=f.dataset.marketFav,all=getMarketFavs();if(all[id])delete all[id];else all[id]={label:f.dataset.marketLabel||id};try{localStorage.setItem("fiq_market_favs",JSON.stringify(all))}catch(err){}render()}});
-function teamNewsId(m){return "teamnews-"+K+"-"+D.up.indexOf(m)}
-function teamNews(m){const id=teamNewsId(m),cached=teamNewsCache.get(id);const body=cached&&cached!=="loading"&&cached!=="error"&&cached!=="no-fixture"?cached:cached==="error"?"Team news could not be loaded. Please check again later.":cached==="no-fixture"?"Team news is not available for this fixture yet.":"Checking verified team news and lineup status…";return card('<div id="'+id+'" class="'+(cached&&cached!=="loading"&&cached!=="error"&&cached!=="no-fixture"?"":"s")+'">'+body+'</div>')}
-async function loadTeamNews(m){
- const id=teamNewsId(m);if(teamNewsCache.has(id))return;
- teamNewsCache.set(id,"loading");
- const target=()=>document.getElementById(id);
- const esc=v=>esc2(q(v||""));
- try{
-  const t=Date.parse(m[0]+"T12:00:00Z"),lo=new Date(t-86400000).toISOString(),hi=new Date(t+2*86400000).toISOString();
-  const params="match_live?select=fixture_id,status,kickoff&comp=eq."+encodeURIComponent(CMPX[K]||K)+"&home=eq."+encodeURIComponent(m[2])+"&away=eq."+encodeURIComponent(m[3])+"&kickoff=gte."+encodeURIComponent(lo)+"&kickoff=lt."+encodeURIComponent(hi)+"&limit=1";
-  const lr=await fetch(SB.url+"/rest/v1/"+params,{headers:{apikey:SB.key}});
-  if(!lr.ok)throw new Error("fixture lookup failed");
-  const live=(await lr.json())[0];
-  if(!live){teamNewsCache.set(id,"no-fixture");if(target())target().textContent="Team news is not available for this fixture yet.";return}
-  const [ir,ur]=await Promise.all([
-   fetch(SB.url+"/rest/v1/match_injuries?select=side,player,type,reason&fixture_id=eq."+live.fixture_id,{headers:{apikey:SB.key}}),
-   fetch(SB.url+"/rest/v1/match_lineups?select=home_formation,away_formation,home_coach,away_coach,home_xi,away_xi,home_subs,away_subs&fixture_id=eq."+live.fixture_id,{headers:{apikey:SB.key}})
-  ]);
-  if(!ir.ok||!ur.ok)throw new Error("team news lookup failed");
-  const injuries=await ir.json(),lineups=(await ur.json())[0]||null;
-  const group=side=>injuries.filter(x=>x.side===side);
-  const list=side=>{const a=group(side);if(!a.length)return'<div class="s">No player records returned.</div>';return a.map(x=>'<div class="s" style="margin-top:5px"><b>'+esc(x.player)+'</b> · '+esc(x.type)+'<br>'+esc(x.reason)+'</div>').join("")};
-  const playerList=a=>Array.isArray(a)&&a.length?a.map(p=>'<div class="s" style="margin-top:3px">'+(p.n?'<span style="color:var(--mu)">'+esc(p.n)+'</span> ':'')+esc(p.name||"Unknown player")+'</div>').join(""):'<div class="s">Not supplied.</div>';
-  const lineupSide=(name,formation,coach,xi,subs)=>'<div style="flex:1;min-width:0"><b style="font-size:12px">'+esc(name)+'</b><div style="font-weight:700;color:var(--ac);margin-top:4px">'+esc(formation||"Formation unavailable")+'</div><div class="s" style="margin-top:3px">'+(coach?'Coach: '+esc(coach):"Coach not supplied")+'</div><div style="font-size:12px;font-weight:700;margin-top:8px">Starting XI</div>'+playerList(xi)+'<div style="font-size:12px;font-weight:700;margin-top:9px">Substitutes</div>'+playerList(subs)+'</div>';
-  const status=lineups?'<b style="color:var(--ac)">Confirmed lineup data available</b><div class="s" style="margin-top:4px">Listed formations: '+esc(lineups.home_formation||"Unavailable")+' · '+esc(lineups.away_formation||"Unavailable")+'</div><div style="display:flex;gap:14px;margin-top:10px;align-items:flex-start">'+lineupSide(m[2],lineups.home_formation,lineups.home_coach,lineups.home_xi,lineups.home_subs)+lineupSide(m[3],lineups.away_formation,lineups.away_coach,lineups.away_xi,lineups.away_subs)+'</div><div class="note">Structural comparison: compare the listed defensive, midfield and forward lines. A formation is only the starting shape; teams can change shape during the match. FootIQ does not yet verify pressing style, build-up patterns or player-role matchups.</div>':'<span class="s">Starting lineups not confirmed in FootIQ yet. Check again closer to kick-off.</span>';
-  const html='<div style="font-weight:700">Verified team news</div><div class="s" style="margin-top:4px">Fixture status: '+esc(live.status)+' · Updated from the match data feed</div><div style="display:flex;gap:14px;margin-top:9px"><div style="flex:1;min-width:0"><b style="font-size:12px">'+esc(m[2])+'</b>'+list("home")+'</div><div style="flex:1;min-width:0"><b style="font-size:12px">'+esc(m[3])+'</b>'+list("away")+'</div></div><div class="note">Player records are reported availability entries, not proof that a player will miss the match. “Questionable” means uncertain; confirm the latest team announcement. The prediction model does not yet adjust probabilities for these records.</div><div style="margin-top:10px;font-size:13px">'+status+'</div>';
-  teamNewsCache.set(id,html);if(target())target().innerHTML=html;
- }catch(e){teamNewsCache.set(id,"error");if(target())target().textContent="Team news could not be loaded. Please check again later."}
-}
+ +'<div class="note">'+(m[9]!=null?"Bookmaker prices are in the Market tab of the match page. ":"Bookmaker odds are not available for this fixture. ")+"Team news is in the Team news tab and does not yet change the probabilities.</div></div>"}
+document.addEventListener("click",e=>{const f=e.target.closest("[data-market-fav]");if(f){const id=f.dataset.marketFav,all=getMarketFavs();if(all[id])delete all[id];else all[id]={label:f.dataset.marketLabel||id};try{localStorage.setItem("fiq_market_favs",JSON.stringify(all))}catch(err){}render()}});
 function mrow(m){const o=S.open===key(m);
  return '<div><button class="row" data-o="'+key(m)+'" aria-expanded="'+o+'"><span class="s" style="width:54px;flex:none;white-space:nowrap">'+m[1]+'</span><span style="flex:1;min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px">'+bd(m[2],22)+m[2]+'</span><span style="display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;margin-top:4px">'+bd(m[3],22)+m[3]+'</span></span><span style="width:92px"><span class="s" style="display:flex;justify-content:space-between;margin-bottom:3px"><span>'+Math.round(m[4])+"</span><span>"+Math.round(m[5])+"</span><span>"+Math.round(m[6])+"</span></span>"+bar(m[4],m[5],m[6],6)+"</span></button>"+(o?detail(m):"")+"</div>"}
 function gapCard(){const g=D.up.filter(m=>m[9]!=null).map(m=>{const x=[[m[2]+" win",m[4],m[9]],["Draw",m[5],m[10]],[m[3]+" win",m[6],m[11]]].map(y=>{const mod=Math.round(y[1]),mk=Math.round(y[2]);return{o:y[0],mod,mk,diff:mod-mk}}).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff))[0];x.m=m;x.pr=[m[2],m[3]].filter(t=>(D.promoted||[]).indexOf(t)>=0);return x}).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff)).slice(0,3);
@@ -673,8 +642,7 @@ if(!c){document.getElementById("mh").insertAdjacentHTML("afterend",'<div class="
 const on=["lu","tb","mk","tn"].includes(a)?a:"ov";c.querySelectorAll("[data-mtab]").forEach(x=>x.classList.toggle("on",x.dataset.mtab===on))}
 function paint(){if(S.tab!=="match")return;const m=S.mt,mb=document.getElementById("mb");if(!mb)return;
 if(m.tab==="lu"){mb.innerHTML=ok()?luHTML():'<div class="s" style="margin-top:12px">Loading lineups…</div>';return}
-if(m.tab==="mk"){const x=mdl(m),u=x&&x.u;mb.innerHTML='<div style="font-size:21px;font-weight:800;margin:8px 0 14px">Market</div>'+(u?modelMarkets(u):'<div class="note">Market estimates are not available for this fixture.</div>');return}
-if(m.tab==="tn"){const x=mdl(m),u=x&&x.u;mb.innerHTML='<div style="font-size:21px;font-weight:800;margin:8px 0 14px">Injuries &amp; team news</div>'+(u?teamNews(u):'<div class="note">Team news is not available for this fixture.</div>');if(u)loadTeamNews(u);return}
+if(m.tab==="mk"||m.tab==="tn"){const x=window.__mdl&&window.__mdl(m),u=x&&x.u;if(u&&window.__fiqPanel)window.__fiqPanel(m.tab,u,mb,m);else mb.innerHTML='<div class="note">Not available for this fixture.</div>';return}
 if(ok()){minute();if(!m.tab||m.tab==="ov"){const o0=document.getElementById("lp");if(o0)o0.remove();let lpH="";try{lpH=liveProb()}catch(e){console.error("liveProb",e.message)}if(lpH)mb.insertAdjacentHTML("afterbegin",'<div id="lp">'+lpH+"</div>");const o=document.getElementById("mx");if(o)o.remove();mb.insertAdjacentHTML("beforeend",'<div id="mx">'+exHTML()+"</div>")}}}
 const R10=render;
 render=function(){R10();try{if(S.tab==="home")document.querySelectorAll('#v [data-t="matches"]').forEach(x=>{x.dataset.t="scores"});
@@ -1184,6 +1152,92 @@ async function tick(){if(S.tab==="scores"){await load();decorate()}}
 const R=render;render=function(){R();try{if(S.tab==="scores")tick()}catch(e){}};
 setInterval(tick,30000);
 })();
+(function(){/* Step T: Market and Team news tabs on real data */
+const H={apikey:SB.key},FX=new Map();let tok=0;
+const E=x=>esc2(x);
+const get=async p=>{const r=await fetch(SB.url+"/rest/v1/"+p,{headers:H});if(!r.ok)throw new Error(p);return r.json()};
+async function fixture(u,m){const kk=[m.comp,u[2],u[3],m.utc||u[0]].join("|");if(FX.has(kk))return FX.get(kk);
+ const t=Date.parse(m.utc||(u[0]+"T12:00:00Z")),b=isNaN(t)?Date.parse(u[0]+"T12:00:00Z"):t;
+ const c=CMPX[m.comp]||m.comp;
+ const j=await get("match_live?select=fixture_id,comp,kickoff,status&comp=eq."+encodeURIComponent(c)+"&home=eq."+encodeURIComponent(u[2])+"&away=eq."+encodeURIComponent(u[3])+"&kickoff=gte."+encodeURIComponent(new Date(b-864e5).toISOString())+"&kickoff=lt."+encodeURIComponent(new Date(b+2*864e5).toISOString())+"&limit=1");
+ const f=j[0]||null;if(f)FX.set(kk,f);return f}
+const pois=l=>{l=Math.max(.01,Math.min(8,Number(l)||.01));const a=[Math.exp(-l)];for(let i=1;i<=10;i++)a[i]=a[i-1]*l/i;const z=a.reduce((x,y)=>x+y,0);return a.map(x=>x/z)};
+function fiq(u){const hp=pois(u[7]),ap=pois(u[8]),sc=[];for(let h=0;h<=10;h++)for(let a=0;a<=10;a++)sc.push({h,a,p:hp[h]*ap[a]});
+ const s=f=>sc.reduce((v,x)=>v+(f(x)?x.p:0),0),H1=u[4]/100,D=u[5]/100,A=u[6]/100;
+ const o={"Match Winner|Home":H1,"Match Winner|Draw":D,"Match Winner|Away":A,"Double Chance|Home/Draw":H1+D,"Double Chance|Home/Away":H1+A,"Double Chance|Draw/Away":D+A,
+ "Home/Away|Home":H1/Math.max(.001,H1+A),"Home/Away|Away":A/Math.max(.001,H1+A),"Both Teams Score|Yes":s(x=>x.h>0&&x.a>0),"Both Teams Score|No":s(x=>!(x.h>0&&x.a>0))};
+ [1.5,2.5,3.5].forEach(n=>{const p=s(x=>x.h+x.a>n);o["Goals Over/Under|Over "+n]=p;o["Goals Over/Under|Under "+n]=1-p});
+ sc.forEach(x=>{o["Exact Score|"+x.h+":"+x.a]=x.p});return o}
+const FAV={};
+function favId(mk,sel){if(mk==="Goals Over/Under"){const w=sel.split(" ");return "ou"+w[1].replace(".","")+(w[0]==="Over"?"o":"u")}
+ if(mk==="Both Teams Score")return sel==="Yes"?"btts_yes":"btts_no";
+ if(mk==="Double Chance")return sel==="Home/Draw"?"dc_1x":sel==="Home/Away"?"dc_12":"dc_x2";
+ if(mk==="Home/Away")return sel==="Home"?"dnb_home":"dnb_away";
+ if(mk==="Exact Score")return "cs_"+sel.replace(":","_");return "mw_"+sel.toLowerCase()}
+function ago(t){const s=Math.max(0,(Date.now()-Date.parse(t))/6e4);return s<2?"just now":s<90?Math.round(s)+" min ago":s<2880?Math.round(s/60)+" h ago":Math.round(s/1440)+" days ago"}
+const pc=x=>Math.round(x*100)+"%";
+function marketHTML(u,rows){
+ const f=fiq(u),by={};rows.forEach(r=>{(by[r.market]=by[r.market]||{})[r.selection]=r});
+ const favs=getMarketFavs(),books=Math.max(...rows.map(r=>r.books||0)),upd=rows.reduce((a,r)=>r.updated_at>a?r.updated_at:a,"");
+ const nm=s=>s.replace(/Home/g,u[2]).replace(/Away/g,u[3]);
+ const pm={};// margin-free probabilities
+ const norm=(mk,sels)=>{const g=sels.map(s=>by[mk]&&by[mk][s]);if(g.some(x=>!x))return;const t=g.reduce((a,x)=>a+1/x.mid_odds,0);sels.forEach((s,i)=>{pm[mk+"|"+s]=1/g[i].mid_odds/t})};
+ norm("Match Winner",["Home","Draw","Away"]);norm("Home/Away",["Home","Away"]);norm("Both Teams Score",["Yes","No"]);
+ [1.5,2.5,3.5].forEach(n=>norm("Goals Over/Under",["Over "+n,"Under "+n]));
+ const mw=["Home","Draw","Away"].map(s=>pm["Match Winner|"+s]);
+ if(mw.every(x=>x!=null)){pm["Double Chance|Home/Draw"]=mw[0]+mw[1];pm["Double Chance|Home/Away"]=mw[0]+mw[2];pm["Double Chance|Draw/Away"]=mw[1]+mw[2]}
+ const row=(mk,sel,label)=>{const r=by[mk]&&by[mk][sel];if(!r)return"";const id=favId(mk,sel),on=!!favs[id],mp=pm[mk+"|"+sel]!=null?pm[mk+"|"+sel]:1/r.mid_odds,fp=f[mk+"|"+sel],ed=Math.round((fp-mp)*100);
+  return '<div style="display:grid;grid-template-columns:1fr 44px 42px 42px 40px 34px;align-items:center;gap:2px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px"><span style="min-width:0">'+E(label||nm(sel))+'</span><b style="text-align:right">'+Number(r.best_odds).toFixed(2)+'</b><span style="text-align:right;color:var(--mu)">'+pc(mp)+'</span><b style="text-align:right">'+pc(fp)+'</b><span style="text-align:right;color:'+(ed>=3?"var(--ac)":ed<=-3?"var(--bad)":"var(--mu)")+'">'+(ed>0?"+":ed<0?"\u2212":"")+Math.abs(ed)+'</span><button data-market-fav="'+id+'" data-market-label="'+E((label||nm(sel))+" ("+mk+")")+'" aria-label="Favourite" style="border:0;background:none;color:var(--am);font-size:21px;min-height:34px;padding:0">'+(on?"\u2605":"\u2606")+'</button></div>'};
+ const head='<div style="display:grid;grid-template-columns:1fr 44px 42px 42px 40px 34px;gap:2px;font-size:10px;color:var(--mu);text-transform:uppercase;padding-top:6px"><span></span><span style="text-align:right">Best</span><span style="text-align:right">Market</span><span style="text-align:right">FootIQ</span><span style="text-align:right">Edge</span><span></span></div>';
+ const sec=(t,n,body,note)=>body?'<div class="card" style="margin-top:8px"><b>'+t+'</b>'+(note?'<div class="s" style="margin-top:3px">'+note+'</div>':'')+head+body+'</div>':"";
+ const mw1=row("Match Winner","Home",u[2])+row("Match Winner","Draw","Draw")+row("Match Winner","Away",u[3]);
+ const dc=row("Double Chance","Home/Draw",u[2]+" or Draw")+row("Double Chance","Home/Away",u[2]+" or "+u[3])+row("Double Chance","Draw/Away","Draw or "+u[3]);
+ const ou=[1.5,2.5,3.5].map(n=>row("Goals Over/Under","Over "+n,"Over "+n)+row("Goals Over/Under","Under "+n,"Under "+n)).join("");
+ const bt=row("Both Teams Score","Yes","Yes (GG)")+row("Both Teams Score","No","No (NG)");
+ const dn=row("Home/Away","Home",u[2]+" \u00b7 Draw no bet")+row("Home/Away","Away",u[3]+" \u00b7 Draw no bet");
+ const ex=rows.filter(r=>r.market==="Exact Score").sort((a,b)=>a.mid_odds-b.mid_odds).map(r=>row("Exact Score",r.selection,r.selection.replace(":"," \u2013 "))).join("");
+ const fv=Object.entries(favs);
+ return '<div class="s" style="margin:2px 0 6px">Bookmaker prices \u00b7 updated '+ago(upd)+' \u00b7 '+books+' bookmakers</div>'
+ +(fv.length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">'+fv.map(([i,v])=>'<span style="border:1px solid var(--line);border-radius:18px;padding:5px 9px;font-size:11px">\u2605 '+E(v.label||i)+'</span>').join("")+'</div>':'<div class="s" style="margin:4px 0 6px">Tap \u2606 beside any selection to save it.</div>')
+ +sec("Match winner","",mw1)+sec("Goals over / under","",ou)+sec("Both teams to score","",bt)+sec("Double chance","",dc)+sec("Draw no bet","",dn,"Draw is refunded.")+sec("Most likely exact scores","",ex,"Market % includes the bookmaker margin here.")
+ +'<div class="note">Best = highest price across bookmakers. Market % is the median price with the bookmaker margin removed. Edge is FootIQ minus market, in points. FootIQ has no proven edge over the market, and this is not betting advice.</div>'}
+async function market(u,m,mb,my){
+ let html;try{const f=await fixture(u,m),rows=f?await get("match_odds?select=market,selection,mid_odds,best_odds,books,updated_at&fixture_id=eq."+f.fixture_id):[];
+  html=rows.length?marketHTML(u,rows):'<div class="note">Bookmaker prices appear about 2\u20133 days before kick-off. Until then, these are FootIQ estimates.</div>'+modelMarkets(u)}
+ catch(e){html='<div class="note">Bookmaker prices could not be loaded. Showing FootIQ estimates.</div>'+modelMarkets(u)}
+ if(my===tok&&document.getElementById("mb")===mb)mb.innerHTML='<div style="font-size:21px;font-weight:800;margin:8px 0 10px">Market</div>'+html}
+const nz=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g," ").trim();
+const pk=s=>{const w=nz(s).split(/\s+/).filter(Boolean);return w.length?w[w.length-1]+"|"+w[0][0]:""};
+const POS={Goalkeeper:"GK",Defender:"DEF",Midfielder:"MID",Attacker:"FWD"};
+function teamHTML(u,m,f,inj,lu,sq,sc,news){
+ const side=(s,name)=>{const a=inj.filter(x=>x.side===s),S0=sq.filter(x=>x.team===name),SC=sc.filter(x=>x.team===name);
+  const info=x=>{const k=pk(x.player),p=S0.find(y=>pk(y.name)===k),t=SC.find(y=>pk(y.player)===k);return{p,t,key:!!t&&(t.goals+t.assists)>=5}};
+  const kind=x=>/card|suspen/i.test(x.reason||"")?"Suspended":x.type==="Questionable"?"Doubtful":"Out";
+  const items=a.map(x=>({x,i:info(x),k:kind(x)})).sort((p,q)=>(q.i.key-p.i.key)||(p.k==="Doubtful")-(q.k==="Doubtful"));
+  const cnt={};items.forEach(o=>{const g=o.i.p&&POS[o.i.p.position]||"";if(g)cnt[g]=(cnt[g]||0)+1});
+  const col=k=>k==="Doubtful"?"var(--am)":"var(--bad)";
+  return '<div style="flex:1;min-width:0"><b style="font-size:13px">'+E(name)+'</b><div class="s" style="margin:3px 0 4px">'+(items.length?items.length+" unavailable"+(Object.keys(cnt).length?" \u00b7 "+Object.entries(cnt).map(([g,n])=>n+" "+g).join(", "):""):"No absences reported")+'</div>'
+  +items.map(o=>'<div style="margin-top:6px;font-size:12px;line-height:1.35"><b>'+(o.i.p&&o.i.p.number?'<span style="color:var(--mu)">'+o.i.p.number+' </span>':'')+E(o.x.player)+'</b>'+(o.i.key?' <span style="color:var(--am);font-size:10px;font-weight:700">KEY</span>':'')+'<br><span style="color:'+col(o.k)+';font-weight:700">'+o.k+'</span> <span class="s">'+E(o.x.reason||"")+(o.i.p&&POS[o.i.p.position]?" \u00b7 "+POS[o.i.p.position]:"")+'</span></div>').join("")+'</div>'};
+ const ko=f&&f.kickoff?Date.parse(f.kickoff):NaN,mins=(ko-Date.now())/6e4;
+ const lineup=lu&&Array.isArray(lu.home_xi)&&lu.home_xi.length?'<b style="color:var(--ac)">Lineups confirmed</b> \u00b7 '+E(lu.home_formation||"?")+' v '+E(lu.away_formation||"?")+(lu.home_coach||lu.away_coach?'<div class="s" style="margin-top:3px">Coaches: '+E(lu.home_coach||"\u2014")+' \u00b7 '+E(lu.away_coach||"\u2014")+'</div>':'')+'<div style="font-size:12px;margin-top:6px">See the Lineups tab for the full XI.</div>'
+  :'<b>Lineups not out yet</b><div class="s" style="margin-top:3px">'+(!isNaN(mins)&&mins>0?"Teams are usually announced about 1 hour before kick-off"+(mins<24*60?" (in about "+(mins>90?Math.round(mins/60)+" h":Math.round(mins-60>0?mins-60:0)+" min")+")":""):"Check again closer to kick-off")+'.</div>';
+ const nl=[u[2],u[3]].map(x=>nz(x));const hit=(news||[]).filter(n=>(n.clubs||[]).some(c=>nl.some(t=>t&&(t.includes(nz(c))||nz(c).includes(t))))).slice(0,4);
+ return '<div class="card"><div style="display:flex;gap:14px;align-items:flex-start">'+side("home",u[2])+side("away",u[3])+'</div></div>'
+ +'<div class="card" style="margin-top:8px">'+lineup+'</div>'
+ +(hit.length?'<div class="card" style="margin-top:8px"><b>Latest headlines</b>'+hit.map(n=>'<a href="'+E(n.url)+'" target="_blank" rel="noopener" style="display:block;margin-top:8px;color:inherit;text-decoration:none;font-size:13px">'+E(n.title)+'<div class="s">'+E(n.source||"")+'</div></a>').join("")+'</div>':"")
+ +'<div class="note">Absences are reported availability, not proof that a player will miss the match. KEY marks players with 5 or more goal contributions this season. Team news does not yet change FootIQ probabilities.</div>'}
+async function team(u,m,mb,my){
+ let html;try{const f=await fixture(u,m);
+  if(!f)html='<div class="note">Team news is not available for this fixture yet.</div>';
+  else{const c=encodeURIComponent(f.comp),[inj,lu,sq,sc]=await Promise.all([get("match_injuries?select=side,player,type,reason&fixture_id=eq."+f.fixture_id),get("match_lineups?select=home_formation,away_formation,home_coach,away_coach,home_xi&fixture_id=eq."+f.fixture_id),
+   get("squad_players?select=team,name,number,position&comp=eq."+c+"&team=in.("+[u[2],u[3]].map(x=>'"'+x.replace(/"/g,"")+'"').join(",")+")&limit=200").catch(()=>[]),
+   get("top_scorers?select=team,player,goals,assists&comp=eq."+c+"&limit=100").catch(()=>[])]);
+   html=teamHTML(u,m,f,inj,lu[0]||null,sq,sc,typeof NEWS!=="undefined"?NEWS:[])}}
+ catch(e){html='<div class="note">Team news could not be loaded. Please check again later.</div>'}
+ if(my===tok&&document.getElementById("mb")===mb)mb.innerHTML='<div style="font-size:21px;font-weight:800;margin:8px 0 10px">Injuries &amp; team news</div>'+html}
+window.__fiqPanel=function(tab,u,mb,m){const my=++tok;mb.innerHTML='<div class="s" style="margin-top:12px">Loading\u2026</div>';(tab==="mk"?market:team)(u,m,mb,my)};
+})();
+
 init();
 
 /* FootIQ own notification inbox: persistent event history with device-local read state. */
