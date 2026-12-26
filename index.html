@@ -1249,5 +1249,5 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-mtab]");if
 document.addEventListener("click",e=>{const b=e.target.closest("[data-mtab]");if(!b||S.tab!=="match")return;const id=b.dataset.mtab;if(!labels[id])return;if(id==="mk"||id==="tn"){/* existing match-tab handler updates S.mt.tab */setTimeout(()=>{if(S.mt){S.mt.tab=id;render();window.scrollTo(0,0)}},0)}});
 let backLock=false;
 addEventListener("popstate",e=>{if(!e.state||!e.state.fiqMatchPanel)return;const m=S.mt;if(m&&S.tab==="match"){m.tab=e.state.tab||"ov";backLock=true;render();window.scrollTo(0,0);backLock=false}});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-mtab]");if(!b||S.tab!=="match"||backLock)return;const id=b.dataset.mtab;if(id!=="mk"&&id!=="tn")return;const previous=S.mt&&S.mt.tab||"ov";try{history.pushState({fiqMatchPanel:true,tab:previous},"")}catch(e){}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-mtab]");if(!b||S.tab!=="match"||backLock)return;const id=b.dataset.mtab;if(id!=="mk"&&id!=="tn")return;const previous=S.mt&&S.mt.tab||"ov";try{history.pushState({fiqMatchPanel:true,tab:previous},"")}catch(e){}},true);
 })();
