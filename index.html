@@ -85,31 +85,38 @@ const fd=(d,t)=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"lon
 const key=m=>m[0]+"-"+m[1]+"-"+CODE[m[2]];
 function mkt(m){if(m[9]==null)return"";const f=v=>Math.round(v)+"%",dd=(a,b)=>{const x=Math.round(a)-Math.round(b);return '<td style="color:'+(x>0?"var(--ac)":x<0?"var(--bad)":"var(--mu)")+'">'+(x>0?"+":x<0?"\u2212":"")+Math.abs(x)+"</td>"};
  return '<table style="margin-top:8px"><thead><tr><th class="t"></th><th>Home</th><th>Draw</th><th>Away</th></tr></thead><tbody><tr><td class="t">Model</td><td>'+f(m[4])+"</td><td>"+f(m[5])+"</td><td>"+f(m[6])+'</td></tr><tr><td class="t">Market</td><td>'+f(m[9])+"</td><td>"+f(m[10])+"</td><td>"+f(m[11])+'</td></tr><tr><td class="t">Gap</td>'+dd(m[4],m[9])+dd(m[5],m[10])+dd(m[6],m[11])+"</tr></tbody></table>"}
+function getMarketFavs(){try{return JSON.parse(localStorage.getItem("fiq_market_favs")||"{}")}catch(e){return{}}}
+function marketOption(id,label,value){const fav=getMarketFavs(),on=!!fav[id];return '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)"><span style="flex:1;min-width:0;font-size:13px">'+label+'</span><b style="font-size:14px">'+Math.round(value*100)+'%</b><button data-market-fav="'+id+'" data-market-label="'+esc2(label)+'" aria-label="'+(on?"Remove from":"Add to")+' favourite markets" title="'+(on?"Remove favourite":"Add to favourites")+'" style="border:0;background:none;color:var(--am);font-size:22px;min-width:38px;min-height:38px">'+(on?"★":"☆")+'</button></div>'}
 function modelMarkets(m){
- const pois=l=>{l=Math.max(0.01,Math.min(8,Number(l)||0.01));const a=[Math.exp(-l)];for(let i=1;i<=10;i++)a[i]=a[i-1]*l/i;const z=a.reduce((x,y)=>x+y,0);return a.map(x=>x/z)};
+ const pois=l=>{l=Math.max(.01,Math.min(8,Number(l)||.01));const a=[Math.exp(-l)];for(let i=1;i<=10;i++)a[i]=a[i-1]*l/i;const z=a.reduce((x,y)=>x+y,0);return a.map(x=>x/z)};
  const hp=pois(m[7]),ap=pois(m[8]),scores=[];
  for(let h=0;h<=10;h++)for(let a=0;a<=10;a++)scores.push({h,a,p:hp[h]*ap[a]});
- const pct=x=>Math.round(x*100)+"%",sum=fn=>scores.reduce((v,x)=>v+(fn(x)?x.p:0),0);
- const over=line=>sum(x=>x.h+x.a>line),under=line=>sum(x=>x.h+x.a<line+1);
- const gg=sum(x=>x.h>0&&x.a>0),ng=1-gg;
- const hw=sum(x=>x.h-x.a>=2),push=sum(x=>x.h-x.a===1),hl=1-hw-push;
- const aw=sum(x=>x.a-x.h>=0),apush=push,al=1-aw-apush;
- return '<div style="margin-top:12px"><div style="font-weight:700;margin-bottom:7px">Additional markets <span class="s" style="font-weight:400">· model estimates</span></div>'
- +'<div class="card" style="margin-top:0"><div style="font-weight:700">1. Over / Under goals</div><table style="margin-top:6px"><thead><tr><th class="t">Goal line</th><th>Over</th><th>Under</th></tr></thead><tbody>'+[1.5,2.5,3.5].map(n=>'<tr><td class="t">'+n+'</td><td>'+pct(over(n))+'</td><td>'+pct(under(n))+'</td></tr>').join("")+'</tbody></table></div>'
- +'<div class="card"><div style="font-weight:700">2. Both teams to score</div><div style="display:flex;justify-content:space-between;margin-top:8px"><span>GG (Yes) <b>'+pct(gg)+'</b></span><span>NG (No) <b>'+pct(ng)+'</b></span></div></div>'
- +'<div class="card"><div style="font-weight:700">3. Asian handicap</div><div class="s" style="margin-top:4px">One-goal handicap: a one-goal margin is refunded (push).</div><table style="margin-top:6px"><thead><tr><th class="t">Selection</th><th>Win</th><th>Push</th><th>Lose</th></tr></thead><tbody><tr><td class="t">'+esc2(m[2])+' -1.0</td><td>'+pct(hw)+'</td><td>'+pct(push)+'</td><td>'+pct(hl)+'</td></tr><tr><td class="t">'+esc2(m[3])+' +1.0</td><td>'+pct(aw)+'</td><td>'+pct(apush)+'</td><td>'+pct(al)+'</td></tr></tbody></table></div>'
- +'<div class="note">These are estimates calculated from FootIQ expected goals, not live bookmaker odds. They do not guarantee an outcome.</div></div>';
+ const sum=fn=>scores.reduce((v,x)=>v+(fn(x)?x.p:0),0),pct=x=>Math.round(x*100)+"%";
+ const over=line=>sum(x=>x.h+x.a>line),home=sum(x=>x.h>x.a),draw=sum(x=>x.h===x.a),away=sum(x=>x.h<x.a);
+ const gg=sum(x=>x.h>0&&x.a>0),ng=1-gg,hw=sum(x=>x.h-x.a>=2),push=sum(x=>x.h-x.a===1),hl=1-hw-push;
+ const aw=sum(x=>x.a>=x.h),apush=push,al=1-aw-apush;
+ const favs=getMarketFavs(),favList=Object.entries(favs);
+ const favSummary=favList.length?'<div style="margin:8px 0 12px"><div class="s" style="font-weight:700;margin-bottom:5px">★ Your favourite markets</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+favList.map(([id,v])=>'<span style="border:1px solid var(--line);border-radius:18px;padding:5px 9px;font-size:11px">'+esc2(v.label||id)+'</span>').join("")+'</div></div>':'<div class="s" style="margin:7px 0 10px">Tap ☆ beside any selection to save it to your favourite markets.</div>';
+ const exact=scores.slice().sort((x,y)=>y.p-x.p).slice(0,5);
+ return '<div style="margin-top:8px"><div style="font-weight:800;margin-bottom:5px">Market overview <span class="s" style="font-weight:400">· FootIQ estimates</span></div>'+favSummary+mkt(m)
+ +'<div class="card" style="margin-top:8px"><b>1. Over / Under goals</b>'+[1.5,2.5,3.5,4.5].map(n=>marketOption("ou"+String(n).replace(".","")+"o","Over "+n,over(n))+marketOption("ou"+String(n).replace(".","")+"u","Under "+n,1-over(n))).join("")+'</div>'
+ +'<div class="card"><b>2. Both teams to score</b>'+marketOption("btts_yes","GG · Yes",gg)+marketOption("btts_no","NG · No",ng)+'</div>'
+ +'<div class="card"><b>3. Double chance</b>'+marketOption("dc_1x",m[2]+" or Draw",home+draw)+marketOption("dc_12",m[2]+" or "+m[3],home+away)+marketOption("dc_x2","Draw or "+m[3],draw+away)+'</div>'
+ +'<div class="card"><b>4. Draw no bet</b><div class="s" style="margin:4px 0">Draw is refunded; percentages are conditional on a decisive result.</div>'+marketOption("dnb_home",m[2]+" · Draw no bet",home/Math.max(.0001,home+away))+marketOption("dnb_away",m[3]+" · Draw no bet",away/Math.max(.0001,home+away))+'</div>'
+ +'<div class="card"><b>5. Asian handicap · ±1.0</b><div class="s" style="margin:4px 0">Win, push and lose probabilities; a one-goal margin is refunded.</div>'+marketOption("ah_home_m1",m[2]+" -1.0 · Win",hw)+marketOption("ah_away_p1",m[3]+" +1.0 · Win",aw)+'</div>'
+ +'<div class="card"><b>6. Most likely exact scores</b>'+exact.map(x=>marketOption("cs_"+x.h+"_"+x.a,x.h+" – "+x.a,x.p)).join("")+'</div>'
+ +'<div class="note">These are model estimates calculated from expected goals, not live bookmaker prices. Asian handicap rows show win probability only; push and lose outcomes are described above. They do not guarantee an outcome.</div></div>';
 }
-function detail(m){const h=T[m[2]],a=T[m[3]],newsOpen=S.teamNewsOpen===key(m);loadTeamNews(m);
- return '<div style="padding:4px 0 10px">'+mkt(m)+'<button data-team-news-toggle="'+key(m)+'" aria-expanded="'+newsOpen+'" style="display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:8px;padding:12px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--tx);font:700 14px system-ui;text-align:left"><span>Injuries &amp; team news</span><span style="color:var(--ac)">'+(newsOpen?"−":"+")+'</span></button>'+(newsOpen?teamNews(m):"")+bar(m[4],m[5],m[6],12)
+function detail(m){const h=T[m[2]],a=T[m[3]],id=key(m),newsOpen=S.teamNewsOpen===id,marketOpen=S.marketOpen===id;loadTeamNews(m);
+ return '<div style="padding:4px 0 10px"><div style="display:flex;gap:8px;margin:0 0 10px"><button data-team-news-toggle="'+id+'" aria-expanded="'+newsOpen+'" style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx);font:700 13px system-ui"><span style="font-size:18px">🩺</span> Team news '+(newsOpen?"⌃":"⌄")+'</button><button data-market-toggle="'+id+'" aria-expanded="'+marketOpen+'" style="flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx);font:700 13px system-ui"><span style="font-size:18px">📊</span> Markets '+(marketOpen?"⌃":"⌄")+'</button></div>'+(newsOpen?teamNews(m):"")+(marketOpen?modelMarkets(m):"")+bar(m[4],m[5],m[6],12)
  +'<div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;margin-top:5px"><span style="color:var(--ac)">'+Math.round(m[4])+'%</span><span style="color:var(--mu)">'+Math.round(m[5])+'%</span><span style="color:var(--am)">'+Math.round(m[6])+'%</span></div>'
  +'<div class="s" style="display:flex;justify-content:space-between"><span>'+m[2]+"</span><span>Draw</span><span>"+m[3]+"</span></div>"
- +'<div class="s" style="margin-top:8px">Expected goals '+m[7].toFixed(1)+" \u2013 "+m[8].toFixed(1)+"</div>"
- +'<div class="kv" style="margin-top:8px"><span>'+dots(h.f)+'</span><span class="s">Last 5</span><span>'+dots(a.f)+"</span></div>"
- +'<div class="kv"><b>'+h.pos+"th \u00b7 "+h.Pts+' pts</b><span class="s">Position</span><b>'+a.pos+"th \u00b7 "+a.Pts+" pts</b></div>"
- +modelMarkets(m)+'<div class="note">'+(m[9]!=null?"Market means the bookmaker average with the margin removed. ":"Bookmaker odds arrive when the fixtures file updates. ")+"The model uses results and shots only, not injuries or lineups.</div></div>"}
+ +'<div class="s" style="margin-top:8px">Expected goals '+m[7].toFixed(1)+" – "+m[8].toFixed(1)+'</div>'
+ +'<div class="kv" style="margin-top:8px"><span>'+dots(h.f)+'</span><span class="s">Last 5</span><span>'+dots(a.f)+'</span></div>'
+ +'<div class="kv"><b>'+h.pos+"th · "+h.Pts+' pts</b><span class="s">Position</span><b>'+a.pos+"th · "+a.Pts+" pts</b></div>"
+ +'<div class="note">'+(m[9]!=null?"Market probabilities are shown in the Markets panel. ":"Bookmaker odds are not available for this fixture. ")+"Team news and lineup data are shown separately and do not yet adjust the model probabilities.</div></div>"}
 const teamNewsCache=new Map();
-document.addEventListener("click",e=>{const b=e.target.closest("[data-team-news-toggle]");if(!b)return;const id=b.dataset.teamNewsToggle;S.teamNewsOpen=S.teamNewsOpen===id?null:id;render()});
+document.addEventListener("click",e=>{const n=e.target.closest("[data-team-news-toggle]");if(n){const id=n.dataset.teamNewsToggle;S.teamNewsOpen=S.teamNewsOpen===id?null:id;render();return}const m=e.target.closest("[data-market-toggle]");if(m){const id=m.dataset.marketToggle;S.marketOpen=S.marketOpen===id?null:id;render();return}const f=e.target.closest("[data-market-fav]");if(f){const id=f.dataset.marketFav,all=getMarketFavs();if(all[id])delete all[id];else all[id]={label:f.dataset.marketLabel||id};try{localStorage.setItem("fiq_market_favs",JSON.stringify(all))}catch(err){}render()}});
 function teamNewsId(m){return "teamnews-"+K+"-"+D.up.indexOf(m)}
 function teamNews(m){const id=teamNewsId(m),cached=teamNewsCache.get(id);const body=cached&&cached!=="loading"&&cached!=="error"&&cached!=="no-fixture"?cached:cached==="error"?"Team news could not be loaded. Please check again later.":cached==="no-fixture"?"Team news is not available for this fixture yet.":"Checking verified team news and lineup status…";return card('<div id="'+id+'" class="'+(cached&&cached!=="loading"&&cached!=="error"&&cached!=="no-fixture"?"":"s")+'">'+body+'</div>')}
 async function loadTeamNews(m){
