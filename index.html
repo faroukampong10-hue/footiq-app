@@ -535,8 +535,8 @@ else if(started&&id!==last){stack.push(s);try{history.pushState({fiq:stack.lengt
 else{last=id;if(started&&stack.length)stack[stack.length-1]=s}
 save()}
 function tbHTML(m){return'<div class="card" style="padding:6px 8px;overflow-x:auto"><table><thead><tr><th>#</th><th class="t">Team</th><th>P</th><th>GD</th><th>Pts</th></tr></thead><tbody>'+TB.map(x=>'<tr data-tm="'+x.t.replace(/"/g,"")+'" style="cursor:pointer;'+(x.t===m.home||x.t===m.away?"background:rgba(46,204,113,.2)":"")+'"><td>'+x.pos+'</td><td class="t" style="white-space:normal"><span style="display:flex;align-items:center;gap:6px">'+bd(x.t,20)+x.t+"</span></td><td>"+x.P+"</td><td>"+(x.GF-x.GA)+"</td><td><b>"+x.Pts+"</b></td></tr>").join("")+'</tbody></table></div><div class="s" style="margin-top:6px">The two teams are shaded. Tap a team for its page.</div>'}
-function mtab(){const m=S.mt,k=KOF[m.comp];if(!k||!LG[k])return;const a=m.tab==="tb"?"tb":"ov",b=(id,l)=>'<button data-mtab="'+id+'" class="'+(a===id?"on":"")+'">'+l+"</button>";
-const h='<div class="chips">'+b("ov","Overview")+b("tb","Table")+"</div>",c=document.querySelector("#v .chips");
+function mtab(){const m=S.mt,k=KOF[m.comp];if(!k||!LG[k])return;const a=m.tab||"ov",b=(id,l)=>'<button data-mtab="'+id+'" class="'+(a===id?"on":"")+'">'+l+"</button>";
+const h='<div class="chips" style="flex-wrap:nowrap;overflow-x:auto">'+b("ov","Overview")+b("lu","Lineups")+b("su","Statistics")+b("tb","Table")+b("mk","Market")+b("tn","Team news")+"</div>",c=document.querySelector("#v .chips");
 if(c)c.outerHTML=h;else document.getElementById("mh").insertAdjacentHTML("afterend",h);
 if(a==="tb")document.getElementById("mb").innerHTML=tbHTML(m).replace(/Nott'm/g,"Nott\u2019m")}
 function homeBits(){const v=document.getElementById("v"),c=v.querySelector(".chips");if(c)c.insertAdjacentHTML("afterend",'<button data-lt="1" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:700 13px system-ui;min-height:44px;text-align:left">League table \u203a</button>');
