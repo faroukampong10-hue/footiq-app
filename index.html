@@ -100,14 +100,14 @@ function modelMarkets(m){
  +'<div class="card"><div style="font-weight:700">3. Asian handicap</div><div class="s" style="margin-top:4px">One-goal handicap: a one-goal margin is refunded (push).</div><table style="margin-top:6px"><thead><tr><th class="t">Selection</th><th>Win</th><th>Push</th><th>Lose</th></tr></thead><tbody><tr><td class="t">'+esc2(m[2])+' -1.0</td><td>'+pct(hw)+'</td><td>'+pct(push)+'</td><td>'+pct(hl)+'</td></tr><tr><td class="t">'+esc2(m[3])+' +1.0</td><td>'+pct(aw)+'</td><td>'+pct(apush)+'</td><td>'+pct(al)+'</td></tr></tbody></table></div>'
  +'<div class="note">These are estimates calculated from FootIQ expected goals, not live bookmaker odds. They do not guarantee an outcome.</div></div>';
 }
-function detail(m){const h=T[m[2]],a=T[m[3]],newsOpen=S.teamNewsOpen===key(m);
- return '<div style="padding:4px 0 10px">'+bar(m[4],m[5],m[6],12)
+function detail(m){const h=T[m[2]],a=T[m[3]],newsOpen=S.teamNewsOpen===key(m);loadTeamNews(m);
+ return '<div style="padding:4px 0 10px">'+mkt(m)+'<button data-team-news-toggle="'+key(m)+'" aria-expanded="'+newsOpen+'" style="display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:8px;padding:12px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--tx);font:700 14px system-ui;text-align:left"><span>Injuries &amp; team news</span><span style="color:var(--ac)">'+(newsOpen?"−":"+")+'</span></button>'+(newsOpen?teamNews(m):"")+bar(m[4],m[5],m[6],12)
  +'<div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px;margin-top:5px"><span style="color:var(--ac)">'+Math.round(m[4])+'%</span><span style="color:var(--mu)">'+Math.round(m[5])+'%</span><span style="color:var(--am)">'+Math.round(m[6])+'%</span></div>'
  +'<div class="s" style="display:flex;justify-content:space-between"><span>'+m[2]+"</span><span>Draw</span><span>"+m[3]+"</span></div>"
  +'<div class="s" style="margin-top:8px">Expected goals '+m[7].toFixed(1)+" \u2013 "+m[8].toFixed(1)+"</div>"
  +'<div class="kv" style="margin-top:8px"><span>'+dots(h.f)+'</span><span class="s">Last 5</span><span>'+dots(a.f)+"</span></div>"
  +'<div class="kv"><b>'+h.pos+"th \u00b7 "+h.Pts+' pts</b><span class="s">Position</span><b>'+a.pos+"th \u00b7 "+a.Pts+" pts</b></div>"
- +mkt(m)+modelMarkets(m)+'<button data-team-news-toggle="'+key(m)+'" aria-expanded="'+newsOpen+'" style="display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:12px;padding:12px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--tx);font:700 14px system-ui;text-align:left"><span>Injuries &amp; team news</span><span style="color:var(--ac)">'+(newsOpen?"−":"+")+'</span></button>'+(newsOpen?teamNews(m):"")+'<div class="note">'+(m[9]!=null?"Market means the bookmaker average with the margin removed. ":"Bookmaker odds arrive when the fixtures file updates. ")+"The model uses results and shots only, not injuries or lineups.</div></div>"}
+ +modelMarkets(m)+'<div class="note">'+(m[9]!=null?"Market means the bookmaker average with the margin removed. ":"Bookmaker odds arrive when the fixtures file updates. ")+"The model uses results and shots only, not injuries or lineups.</div></div>"}
 const teamNewsCache=new Map();
 document.addEventListener("click",e=>{const b=e.target.closest("[data-team-news-toggle]");if(!b)return;const id=b.dataset.teamNewsToggle;S.teamNewsOpen=S.teamNewsOpen===id?null:id;render()});
 function teamNewsId(m){return "teamnews-"+K+"-"+D.up.indexOf(m)}
