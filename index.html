@@ -504,6 +504,8 @@ async function load(){const m=S.mt;if(busy||!m)return;busy=true;TRY=Date.now();c
 try{const r=await fetch(SB.url+"/rest/v1/live_board?select=status,home_goals,away_goals&limit=1&comp=eq."+m.comp+"&home=eq."+encodeURIComponent(m.home)+"&away=eq."+encodeURIComponent(m.away)+"&utc_date=eq."+encodeURIComponent(m.utc),{headers:{apikey:SB.key},signal:c.signal});
 if(r.ok){const j=await r.json();if(j[0]&&S.tab==="match"&&S.mt===m){const ch=kind(j[0].status)!==kind(m.status);m.status=j[0].status;m.hg=j[0].home_goals;m.ag=j[0].away_goals;if(ch)render();else{const h=document.getElementById("mh");if(h)h.innerHTML=hdr(m)}}}}catch(e){}
 clearTimeout(to);busy=false}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-mtab]");if(!b||S.tab!=="match")return;const id=b.dataset.mtab;if(id!=="mk"&&id!=="tn")return;const previous=S.mt&&S.mt.tab||"ov";try{history.pushState({fiqMatchTab:true,previous},"")}catch(e){}},true);
+window.addEventListener("popstate",e=>{if(!e.state||!e.state.fiqMatchTab||S.tab!=="match"||!S.mt)return;S.mt.tab=e.state.previous||"ov";render();window.scrollTo(0,0)});
 document.addEventListener("click",e=>{const r=e.target.closest("[data-mt]");
 if(r){const a=r.dataset.mt.split("|");S.mt={comp:a[0],home:a[1],away:a[2],utc:a[3],status:a[4],hg:a[5]===""?null:+a[5],ag:a[6]===""?null:+a[6],tab:"ov"};
 S.mf=S.tab;const k=KOF[a[0]];if(k&&LG[k]){K=k;D=LG[k];CODE=D.codes;build();S.open=null;S.team=null}
@@ -666,10 +668,12 @@ const el=[...h.querySelectorAll(".s")].find(x=>/^(LIVE|HT|Full time|[A-Z][a-z]{2
 if(el&&el.textContent!==lab)el.textContent=lab;if(sc&&l.hg!=null&&l.ag!=null){const t=l.hg+" \u2013 "+l.ag;if(sc.textContent!==t)sc.textContent=t}}
 function tabs(){const m=S.mt;let c=document.querySelector("#v .chips");const a=m.tab||"ov";
 if(!c){document.getElementById("mh").insertAdjacentHTML("afterend",'<div class="chips"><button data-mtab="ov">Overview</button></div>');c=document.querySelector("#v .chips")}
-if(!c.querySelector('[data-mtab="lu"]')){const b=document.createElement("button");b.dataset.mtab="lu";b.textContent="Lineups";const tb=c.querySelector('[data-mtab="tb"]');if(tb)c.insertBefore(b,tb);else c.appendChild(b)}
-const on=a==="lu"?"lu":a==="tb"?"tb":"ov";c.querySelectorAll("[data-mtab]").forEach(x=>x.classList.toggle("on",x.dataset.mtab===on))}
+[["lu","Lineups"],["mk","Market"],["tn","Team news"]].forEach(([id,label])=>{if(!c.querySelector('[data-mtab="'+id+'"]')){const b=document.createElement("button");b.dataset.mtab=id;b.textContent=label;const tb=c.querySelector('[data-mtab="tb"]');if(tb)c.insertBefore(b,tb);else c.appendChild(b)}});
+const on=["lu","tb","mk","tn"].includes(a)?a:"ov";c.querySelectorAll("[data-mtab]").forEach(x=>x.classList.toggle("on",x.dataset.mtab===on))}
 function paint(){if(S.tab!=="match")return;const m=S.mt,mb=document.getElementById("mb");if(!mb)return;
-if(m.tab==="lu"){mb.innerHTML=ok()?luHTML():'<div class="s" style="margin-top:12px">Loading lineups\u2026</div>';return}
+if(m.tab==="lu"){mb.innerHTML=ok()?luHTML():'<div class="s" style="margin-top:12px">Loading lineups…</div>';return}
+if(m.tab==="mk"){const x=mdl(m),u=x&&x.u;mb.innerHTML='<div style="font-size:21px;font-weight:800;margin:8px 0 14px">Market</div>'+(u?modelMarkets(u):'<div class="note">Market estimates are not available for this fixture.</div>');return}
+if(m.tab==="tn"){const x=mdl(m),u=x&&x.u;mb.innerHTML='<div style="font-size:21px;font-weight:800;margin:8px 0 14px">Injuries &amp; team news</div>'+(u?teamNews(u):'<div class="note">Team news is not available for this fixture.</div>');if(u)loadTeamNews(u);return}
 if(ok()){minute();if(!m.tab||m.tab==="ov"){const o0=document.getElementById("lp");if(o0)o0.remove();let lpH="";try{lpH=liveProb()}catch(e){console.error("liveProb",e.message)}if(lpH)mb.insertAdjacentHTML("afterbegin",'<div id="lp">'+lpH+"</div>");const o=document.getElementById("mx");if(o)o.remove();mb.insertAdjacentHTML("beforeend",'<div id="mx">'+exHTML()+"</div>")}}}
 const R10=render;
 render=function(){R10();try{if(S.tab==="home")document.querySelectorAll('#v [data-t="matches"]').forEach(x=>{x.dataset.t="scores"});
@@ -1215,39 +1219,3 @@ if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("messag
 </script>
 </body>
 </html>
-
-/* FootIQ step: dedicated Market and Team news match tabs with native phone-back navigation */
-(function(){
-const labels={ov:"Overview",lu:"Lineups",su:"Statistics",tb:"Table",mk:"Market",tn:"Team news"};
-function tabButtons(){
- const c=document.querySelector("#v .chips");if(!c||S.tab!=="match")return;
- [["mk","Market"],["tn","Team news"]].forEach(([id,label])=>{if(!c.querySelector('[data-mtab="'+id+'"]')){const b=document.createElement("button");b.dataset.mtab=id;b.textContent=label;c.appendChild(b)}});
- const active=S.mt&&S.mt.tab||"ov";
- c.querySelectorAll("[data-mtab]").forEach(b=>b.classList.toggle("on",b.dataset.mtab===active));
-}
-function panel(){
- if(S.tab!=="match"||!S.mt)return;
- const m=S.mt,mb=document.getElementById("mb");if(!mb)return;
- const tab=m.tab||"ov",isNew=tab==="mk"||tab==="tn";
- let hx=document.getElementById("fiq-match-subpage");
- if(!isNew){if(hx)hx.remove();mb.style.display="";return}
- mb.style.display="none";
- if(!hx){hx=document.createElement("div");hx.id="fiq-match-subpage";mb.parentNode.insertBefore(hx,mb.nextSibling)}
- const title=labels[tab],back='<button data-mtab-back="1" style="display:flex;align-items:center;gap:7px;margin:0 0 14px;padding:8px 0;border:0;background:none;color:var(--ac);font:700 14px system-ui;min-height:44px">‹ Back to match</button>';
- const x=window.__mdl&&window.__mdl(m),u=x&&x.u;
- if(tab==="mk"){
-  hx.innerHTML=back+'<div style="font-size:21px;font-weight:800;margin:0 0 12px">Market</div>'+(u&&window.__fiqMatchPanels?window.__fiqMatchPanels.markets(u):'<div class="note">Market estimates are not available for this fixture.</div>');
- }else{
-  hx.innerHTML=back+'<div style="font-size:21px;font-weight:800;margin:0 0 12px">Injuries &amp; team news</div>'+(u&&window.__fiqMatchPanels?window.__fiqMatchPanels.teamNews(u):'<div class="note">Team news is not available for this fixture.</div>');
-  if(u&&window.__fiqMatchPanels)window.__fiqMatchPanels.loadTeamNews(u);
- }
-}
-const R=render;
-render=function(){R();try{if(S.tab==="match"){tabButtons();panel()}}catch(e){}};
-document.addEventListener("click",e=>{if(e.target.closest("[data-mtab-back]")){S.mt.tab="ov";render();return}});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-mtab]");if(!b||S.tab!=="match")return;const id=b.dataset.mtab;if(id==="mk"||id==="tn"){window.scrollTo(0,0);}});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-mtab]");if(!b||S.tab!=="match")return;const id=b.dataset.mtab;if(!labels[id])return;if(id==="mk"||id==="tn"){/* existing match-tab handler updates S.mt.tab */setTimeout(()=>{if(S.mt){S.mt.tab=id;render();window.scrollTo(0,0)}},0)}});
-let backLock=false;
-addEventListener("popstate",e=>{if(!e.state||!e.state.fiqMatchPanel)return;const m=S.mt;if(m&&S.tab==="match"){m.tab=e.state.tab||"ov";backLock=true;render();window.scrollTo(0,0);backLock=false}});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-mtab]");if(!b||S.tab!=="match"||backLock)return;const id=b.dataset.mtab;if(id!=="mk"&&id!=="tn")return;const previous=S.mt&&S.mt.tab||"ov";try{history.pushState({fiqMatchPanel:true,tab:previous},"")}catch(e){}},true);
-})();
