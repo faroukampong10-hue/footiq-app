@@ -393,7 +393,7 @@ function dayBar(){return'<div class="chips" style="flex-wrap:nowrap;overflow-x:a
 const alOn=()=>{try{return localStorage.getItem("fiq_alerts")!=="0"}catch(e){return true}};
 const phoneNeed=()=>{try{return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&Notification.permission!=="granted"}catch(e){return false}};
 const ctl=n=>'<div class="chips" style="margin-top:6px"><button data-lnow class="'+(LVON?"on":"")+'">\u25cf Live now'+(n?" ("+n+")":"")+'</button></div>';
-window.__sc={LIVE:LIVE,cl:cl,day0:()=>{SD=0}};window.__phoneNeed=phoneNeed;window.__lvTog=()=>{LVON=!LVON;paint()};window.__paint=()=>paint();
+window.__sc={LIVE:LIVE,cl:cl,day0:()=>{SD=0;LVON=false},getNav:()=>({day:SD,live:LVON}),setNav:x=>{if(x){SD=Number.isFinite(x.day)?x.day:0;LVON=!!x.live}paint()}};window.__phoneNeed=phoneNeed;window.__lvTog=()=>{LVON=!LVON;paint();if(window.__fiqTrack)window.__fiqTrack()};window.__paint=()=>paint();
 function paint(){const el=document.getElementById("sc");if(!el)return;const c=SC[SD];let h="";
 if(!c||!c.rows)h=c&&c.err?'<div class="note">Scores unavailable ('+esc2(c.err)+"). Trying again shortly.</div>":'<div class="s" style="margin-top:12px">Loading scores\u2026</div>';
 else{const RW=LVON?c.rows.filter(r=>LIVE(r.status)):c.rows;h+=ctl(c.rows.filter(r=>LIVE(r.status)).length);if(!RW.length)h+='<div class="note">'+(LVON?"No matches are live right now.":"No matches in these competitions on this day.")+"</div>";
@@ -416,7 +416,7 @@ S.tab="matches";try{R2()}finally{S.tab="scores"}
 document.querySelectorAll("#n button").forEach(b=>b.classList.toggle("on",b.dataset.t==="scores"));
 try{page()}catch(e){}};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sd]");if(!b)return;SD=+b.dataset.sd;
-document.querySelectorAll("[data-sd]").forEach(x=>x.classList.toggle("on",x===b));paint();const c=SC[SD];if(!c||Date.now()-c.t>=30000)load(SD)});
+document.querySelectorAll("[data-sd]").forEach(x=>x.classList.toggle("on",x===b));paint();if(window.__fiqTrack)window.__fiqTrack();const c=SC[SD];if(!c||Date.now()-c.t>=30000)load(SD)});
 setInterval(()=>{if(S.tab!=="scores"||document.visibilityState!=="visible")return;const c=SC[SD],age=Date.now()-(c?c.t:0);if(age>=(SD===0||SD===-1?30000:120000))load(SD);else paint()},5000);
 document.addEventListener("visibilitychange",()=>{if(S.tab==="scores"&&document.visibilityState==="visible"){const c=SC[SD];if(!c||Date.now()-c.t>=30000)load(SD)}});
 })();
@@ -490,11 +490,13 @@ const KOF=KOFX;
 const CMP=CMPX;
 const ti=TABS.findIndex(t=>t[0]==="table");if(ti>=0)TABS.splice(ti,1);
 let stack=[],last="",pop=false,started=false,armed=0;
-const snap=()=>({tab:S.tab,view:S.view,team:S.team,K:K,mt:S.mt||null,mf:S.mf||"",tbf:S.tbFrom||""});
-const idOf=s=>s.tab+"|"+(s.view||"")+"|"+(s.tab==="team"?s.team:"")+"|"+(s.tab==="match"&&s.mt?s.mt.comp+s.mt.home+s.mt.away+s.mt.utc+":"+(s.mt.tab||"ov"):"");
+const scoreNav=()=>window.__sc&&window.__sc.getNav?window.__sc.getNav():null;
+const snap=()=>({tab:S.tab,view:S.view,team:S.team,K:K,mt:S.mt||null,mf:S.mf||"",tbf:S.tbFrom||"",score:scoreNav()});
+const idOf=s=>s.tab+"|"+(s.view||"")+"|"+(s.tab==="team"?s.team:"")+"|"+(s.tab==="match"&&s.mt?s.mt.comp+s.mt.home+s.mt.away+s.mt.utc+":"+(s.mt.tab||"ov"):"")+"|"+(s.score?s.score.day+":"+s.score.live:"");
 function save(){try{sessionStorage.setItem("fiq_nav",JSON.stringify({stack:stack}))}catch(e){}}
 function toast(t){let d=document.getElementById("toast");if(!d){d=document.createElement("div");d.id="toast";d.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:18px;padding:8px 14px;font-size:13px;z-index:9";document.body.appendChild(d)}d.textContent=t;d.style.display="block";setTimeout(()=>{d.style.display="none"},2000)}
 function restore(s){pop=true;S.tab=s.tab;S.view=s.view;S.team=s.team;S.mt=s.mt;S.mf=s.mf;S.tbFrom=s.tbf;
+if(window.__sc&&window.__sc.setNav)window.__sc.setNav(s.score);
 if(s.K!==K&&LG[s.K]){K=s.K;D=LG[K];CODE=D.codes;build()}render()}
 try{const st=history.state,raw=sessionStorage.getItem("fiq_nav");if(raw&&st&&typeof st.fiq==="number"){const a=JSON.parse(raw).stack.slice(0,st.fiq),s=a[a.length-1];
 if(s){stack=a;started=true;S.tab=s.tab;S.view=s.view;S.team=s.team;S.mt=s.mt;S.mf=s.mf;S.tbFrom=s.tbf;K=s.K;last=idOf(s)}}}catch(e){}
@@ -503,6 +505,7 @@ if(pop){pop=false;last=id;if(stack.length)stack[stack.length-1]=s}
 else if(started&&id!==last){stack.push(s);try{history.pushState({fiq:stack.length},"")}catch(e){}last=id}
 else{last=id;if(started&&stack.length)stack[stack.length-1]=s}
 save()}
+window.__fiqTrack=track;
 function tbHTML(m){return'<div class="card" style="padding:6px 8px;overflow-x:auto"><table><thead><tr><th>#</th><th class="t">Team</th><th>P</th><th>GD</th><th>Pts</th></tr></thead><tbody>'+TB.map(x=>'<tr data-tm="'+x.t.replace(/"/g,"")+'" style="cursor:pointer;'+(x.t===m.home||x.t===m.away?"background:rgba(46,204,113,.2)":"")+'"><td>'+x.pos+'</td><td class="t" style="white-space:normal"><span style="display:flex;align-items:center;gap:6px">'+bd(x.t,20)+x.t+"</span></td><td>"+x.P+"</td><td>"+(x.GF-x.GA)+"</td><td><b>"+x.Pts+"</b></td></tr>").join("")+'</tbody></table></div><div class="s" style="margin-top:6px">The two teams are shaded. Tap a team for its page.</div>'}
 function mtab(){const m=S.mt,k=KOF[m.comp];if(!k||!LG[k])return;const a=m.tab||"ov",b=(id,l)=>'<button data-mtab="'+id+'" class="'+(a===id?"on":"")+'">'+l+"</button>";
 const h='<div class="chips" style="flex-wrap:nowrap;overflow-x:auto;scroll-behavior:auto">'+b("ov","Overview")+b("lu","Lineups")+b("su","Statistics")+b("tb","Table")+b("mk","Market")+b("tn","Team news")+"</div>",old=document.querySelector("#v .chips"),x=old?old.scrollLeft:0;
