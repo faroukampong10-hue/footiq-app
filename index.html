@@ -504,8 +504,9 @@ async function load(){const m=S.mt;if(busy||!m)return;busy=true;TRY=Date.now();c
 try{const r=await fetch(SB.url+"/rest/v1/live_board?select=status,home_goals,away_goals&limit=1&comp=eq."+m.comp+"&home=eq."+encodeURIComponent(m.home)+"&away=eq."+encodeURIComponent(m.away)+"&utc_date=eq."+encodeURIComponent(m.utc),{headers:{apikey:SB.key},signal:c.signal});
 if(r.ok){const j=await r.json();if(j[0]&&S.tab==="match"&&S.mt===m){const ch=kind(j[0].status)!==kind(m.status);m.status=j[0].status;m.hg=j[0].home_goals;m.ag=j[0].away_goals;if(ch)render();else{const h=document.getElementById("mh");if(h)h.innerHTML=hdr(m)}}}}catch(e){}
 clearTimeout(to);busy=false}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-mtab]");if(!b||S.tab!=="match")return;const id=b.dataset.mtab;if(id!=="mk"&&id!=="tn")return;const previous=S.mt&&S.mt.tab||"ov";try{history.pushState({fiqMatchTab:true,previous},"")}catch(e){}},true);
-window.addEventListener("popstate",e=>{if(!e.state||!e.state.fiqMatchTab||S.tab!=="match"||!S.mt)return;S.mt.tab=e.state.previous||"ov";render();window.scrollTo(0,0)});
+let fiqMatchBackTab="ov";
+document.addEventListener("click",e=>{const b=e.target.closest("[data-mtab]");if(!b||S.tab!=="match"||!S.mt)return;const id=b.dataset.mtab;if(!["ov","lu","su","tb","mk","tn"].includes(id))return;const previous=S.mt.tab||"ov";if(id==="mk"||id==="tn"){fiqMatchBackTab=previous;try{history.pushState({fiqMatchTab:true,previous},"")}catch(err){}}S.mt.tab=id;render();window.scrollTo(0,0);},true);
+window.addEventListener("popstate",e=>{if(!e.state||!e.state.fiqMatchTab||S.tab!=="match"||!S.mt)return;S.mt.tab=e.state.previous||fiqMatchBackTab||"ov";render();window.scrollTo(0,0)});
 document.addEventListener("click",e=>{const r=e.target.closest("[data-mt]");
 if(r){const a=r.dataset.mt.split("|");S.mt={comp:a[0],home:a[1],away:a[2],utc:a[3],status:a[4],hg:a[5]===""?null:+a[5],ag:a[6]===""?null:+a[6],tab:"ov"};
 S.mf=S.tab;const k=KOF[a[0]];if(k&&LG[k]){K=k;D=LG[k];CODE=D.codes;build();S.open=null;S.team=null}
