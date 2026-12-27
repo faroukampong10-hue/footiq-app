@@ -1,5 +1,5 @@
-// FootIQ service worker: opens the app offline / fast, and shows goal / kick-off / full-time notifications.
-const CACHE = "footiq-v6";
+// Pitchara service worker: opens the app offline / fast, and shows goal / kick-off / full-time notifications.
+const CACHE = "footiq-v7";
 const SHELL = ["./", "index.html", "i18n.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "data.json"];
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
@@ -34,12 +34,12 @@ self.addEventListener("fetch", e => {
 });
 self.addEventListener("push", e => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: "FootIQ", body: e.data ? e.data.text() : "" }; }
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: "Pitchara", body: e.data ? e.data.text() : "" }; }
   e.waitUntil((async () => {
     // when the app is open and on screen it shows its own banner, so skip the system one
     const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     if (!d.force && cs.some(c => c.visibilityState === "visible")) return;
-    await self.registration.showNotification(d.title || "FootIQ", {
+    await self.registration.showNotification(d.title || "Pitchara", {
       body: d.body || "", tag: d.tag || "footiq", renotify: true,
       icon: "icon-192.png", badge: "icon-192.png", vibrate: [200, 100, 200], data: { url: d.url || "./" }
     });

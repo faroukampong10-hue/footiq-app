@@ -1,6 +1,6 @@
 {
-  "name": "FootIQ",
-  "short_name": "FootIQ",
+  "name": "Pitchara",
+  "short_name": "Pitchara",
   "description": "Football scores, lineups and match predictions",
   "start_url": "./",
   "scope": "./",

@@ -1,4 +1,4 @@
-"""FootIQ model lab: walk-forward backtest of a simpler, recency-weighted model and a market-anchored blend.
+"""Pitchara model lab: walk-forward backtest of a simpler, recency-weighted model and a market-anchored blend.
 
 Rules: every prediction uses only matches played before that date. Settings are tuned on the TRAIN seasons only and
 judged on the TEST seasons, which the tuning never saw. Output: backtest_out.json and backtest_out.txt.
@@ -182,7 +182,7 @@ def main():
     th, probs = stack_fit(rows, lambda s: s in TRAIN | TEST)
     out["production_theta"] = [round(float(x), 5) for x in th]
     json.dump(out, open("backtest_out.json", "w"), indent=1)
-    L = ["FootIQ backtest, test seasons %s" % ",".join(sorted(TEST)), "tuned settings: %s" % P, ""]
+    L = ["Pitchara backtest, test seasons %s" % ",".join(sorted(TEST)), "tuned settings: %s" % P, ""]
     for k in ("model_only_recalibrated", "market_only_recalibrated", "blend_no_rest", "blend"):
         e = out[k]; L.append("%-26s n=%d market %.4f | model(raw) %.4f | this %.4f | this-market %+.4f (se %.4f) | beats market in %d/%d league-seasons | acc market %.1f%% this %.1f%%" % (
             k, e["n"], e["market"], e["model_raw"], e["blend"], e["blend_minus_market"], e["se"], e["league_seasons_blend_beats_market"], e["league_seasons"], 100 * e["acc_market"], 100 * e["acc_blend"]))

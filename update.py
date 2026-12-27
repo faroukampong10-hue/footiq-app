@@ -1,4 +1,4 @@
-"""FootIQ weekly update. Downloads football-data.co.uk files, runs the model, writes data.json."""
+"""Pitchara weekly update. Downloads football-data.co.uk files, runs the model, writes data.json."""
 import csv, io, json, math, os, random, datetime, time, re, html, sys, unicodedata, urllib.error, urllib.request
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
@@ -81,7 +81,7 @@ def recal(m):
     s = [RECAL["a"] * math.log(m[0]) + RECAL["cH"], RECAL["a"] * math.log(m[1]) + RECAL["cD"], RECAL["a"] * math.log(m[2])]
     mx = max(s); e = [math.exp(x - mx) for x in s]; t = sum(e); return [x / t for x in e]
 
-AGENTS = ["Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", "Mozilla/5.0 FootIQ"]
+AGENTS = ["Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", "Mozilla/5.0 Pitchara"]
 
 def fetch_text(url, tries=3):
     last = "unknown error"
