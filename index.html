@@ -1265,6 +1265,21 @@ window.__fiqPanel=function(tab,u,mb,m){const my=++tok;mb.innerHTML='<div class="
 })();
 
 (function(){const Rh=render;render=function(){if(S.tab==="home")S.tab="scores";Rh();try{if(S.tab==="settings"){document.querySelectorAll("#v > .chips, #v > .s").forEach(x=>x.remove());document.querySelectorAll("#v [data-settings]").forEach(x=>x.remove())}}catch(e){}}})();
+(function(){/* Step U: Biggest price movers on News */
+let busy=0,last=0,html="";
+async function load(){if(busy||Date.now()-last<120000)return;busy=1;try{const H={headers:{apikey:SB.key}};
+const a=new Date().toISOString(),b=new Date(Date.now()+3*864e5).toISOString();
+const r=await fetch(SB.url+"/rest/v1/match_live?select=fixture_id,comp,home,away,kickoff&kickoff=gte."+encodeURIComponent(a)+"&kickoff=lt."+encodeURIComponent(b)+"&limit=400",H);if(!r.ok)return;const L=await r.json();if(!Array.isArray(L)||!L.length){html="";last=Date.now();return}
+const r2=await fetch(SB.url+"/rest/v1/match_odds?select=fixture_id,selection,mid_odds,open_odds,books&market=eq.Match%20Winner&selection=in.(Home,Away)&fixture_id=in.("+L.map(x=>x.fixture_id).join(",")+")",H);if(!r2.ok)return;const O=await r2.json();if(!Array.isArray(O))return;
+const by=new Map(L.map(x=>[x.fixture_id,x]));
+const mv=O.filter(o=>o.open_odds>0&&o.books>=4&&by.has(o.fixture_id)).map(o=>({o,m:by.get(o.fixture_id),c:o.mid_odds/o.open_odds-1})).filter(x=>Math.abs(x.c)>=.05).sort((x,y)=>Math.abs(y.c)-Math.abs(x.c)).slice(0,6);
+html=mv.length?hd("\ud83d\udcc8 Biggest price moves","Win prices since first seen")+'<div class="card">'+mv.map(x=>{const t=x.o.selection==="Home"?x.m.home:x.m.away,v=x.o.selection==="Home"?x.m.away:x.m.home,dn=x.c<0;
+return'<div class="row" data-mt="'+esc2([x.m.comp,x.m.home,x.m.away,x.m.kickoff,"TIMED","",""].join("|"))+'" style="cursor:pointer;flex-wrap:wrap"><span style="flex:1;min-width:0;font-size:13px;font-weight:600">'+esc2(q(t))+'<div class="s" style="font-weight:500">v '+esc2(q(v))+'</div></span><span class="s">'+Number(x.o.open_odds).toFixed(2)+" \u2192 "+Number(x.o.mid_odds).toFixed(2)+'</span><b style="min-width:58px;text-align:right;color:'+(dn?"var(--ac)":"var(--bad)")+'">'+(dn?"\u25bc ":"\u25b2 ")+Math.round(Math.abs(x.c)*100)+"%</b></div>"}).join("")+'</div><div class="s" style="padding:4px 4px 0">\u25bc = price shortened (seen as more likely). Not betting advice.</div>':"";
+last=Date.now()}catch(e){}finally{busy=0}}
+function put(){if(S.tab!=="news"||document.getElementById("movers"))return;const v=document.getElementById("v"),an=v&&(v.querySelector(".chips")||v.querySelector("h1+.s")||v.querySelector("h1"));if(!an||!html)return;an.insertAdjacentHTML("afterend",'<div id="movers">'+html+"</div>")}
+const R=render;render=function(){R();try{if(S.tab==="news"){put();load().then(()=>{if(S.tab==="news"&&!document.getElementById("movers"))put()})}}catch(e){}};
+})();
+
 init();
 
 /* Pitchara own notification inbox: persistent event history with device-local read state. */
