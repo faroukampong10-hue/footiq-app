@@ -872,15 +872,31 @@ const proTeams=()=>{const f=favs();return isPro()?f:f.slice(0,FREE_TEAMS)};
 const proKinds=()=>{const k=kinds();return isPro()?k:k.filter(x=>PROK.indexOf(x)<0)};
 async function proRefresh(){try{if(!SB.s)return;const t=await sbTok();if(!t)return;const r=await fetch(SB.url+"/rest/v1/pro_status?select=until",{headers:{apikey:SB.key,Authorization:"Bearer "+t}});if(!r.ok)return;const j=await r.json();const u=j[0]?new Date(j[0].until).getTime():0;const was=isPro();try{localStorage.setItem("fiq_pro_until",String(u))}catch(e){}if(was!==isPro())pushSync(false)}catch(e){}}
 function proCard(){const u=proUntil(),d=new Date(u).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
-return '<div style="border:1px solid var(--ac);border-radius:14px;padding:12px;margin:0 0 12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">Pitchara Pro</b><span class="s">'+(isPro()?"Active until "+d:"GHS "+PRO_PRICE+" / 30 days")+'</span></div><div class="s" style="margin-top:6px;line-height:1.4">Lineup, team news and red-card alerts, and alerts for more than '+FREE_TEAMS+' followed teams. Free keeps goals, kick-off, half-time, full-time and news alerts.</div><button data-pro-buy style="width:100%;margin-top:10px;padding:11px;border-radius:12px;border:0;background:var(--ac);color:#06210f;font:800 14px system-ui">'+(isPro()?"Add 30 more days":"Upgrade to Pro")+'</button><div id="promsg" class="s" style="margin-top:6px;min-height:16px"></div><div class="s" style="margin-top:2px">Payment problem? <a href="mailto:support@pitchara.app?subject=Pitchara%20Pro%20payment" style="color:var(--ac)">support@pitchara.app</a></div></div>'}
-async function proBuy(){const say=x=>{const e=document.getElementById("promsg");if(e)e.textContent=x};
+return '<div style="border:1px solid var(--ac);border-radius:14px;padding:12px;margin:0 0 12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">Pitchara Pro</b><span class="s">'+(isPro()?"Active until "+d:"GHS "+PRO_PRICE+" / 30 days")+'</span></div><div class="s" style="margin-top:6px;line-height:1.4">Lineup, team news and red-card alerts, and alerts for more than '+FREE_TEAMS+' followed teams. Free keeps goals, kick-off, half-time, full-time and news alerts.</div><button data-pro-buy style="width:100%;margin-top:10px;padding:11px;border-radius:12px;border:0;background:var(--ac);color:#06210f;font:800 14px system-ui">'+(isPro()?"Add 30 more days":"Upgrade to Pro")+'</button><div id="promsg" class="s" style="margin-top:6px;min-height:16px"></div><div class="s" style="margin-top:2px">Payment problem? <a href="mailto:support@pitchara.app?subject=Pitchara%20Pro%20payment" style="color:var(--ac)">support@pitchara.app</a> \u00b7 <a href="terms.html" style="color:var(--ac)">Terms</a> \u00b7 <a href="privacy.html" style="color:var(--ac)">Privacy</a></div></div>'}
+const PRO_VER="2026-12-28";
+function proConfirm(){
 if(!SB.s){const s=document.getElementById("alsheet");if(s)s.remove();S.tab="tracker";S.msg="Sign in first, then open the alert settings again to upgrade.";render();return}
+const old=document.getElementById("proconf");if(old)old.remove();
+const d=document.createElement("div");d.id="proconf";d.style.cssText="position:fixed;inset:0;z-index:180;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center";
+d.innerHTML='<div role="dialog" aria-modal="true" style="width:100%;max-width:520px;max-height:92vh;overflow:auto;background:var(--card);color:var(--tx);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));font:500 14px system-ui"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Pitchara Pro \u00b7 Payment confirmation</b><button data-pc-close style="background:none;border:0;color:var(--mu);font-size:23px;min-width:40px;min-height:40px">\u00d7</button></div>'
++'<div style="margin-top:8px;line-height:1.55"><div>Price: <b>GH\u20b510</b></div><div>Access period: <b>30 days</b></div><div>Renewal: <b>Manual.</b> It will not renew automatically.</div><div>Payment provider: <b>Paystack</b></div><div>Activation: Pro starts as soon as Paystack confirms your payment and Pitchara activates it.</div></div>'
++'<div style="margin-top:12px;font-weight:700">Refund policy</div><div class="s" style="line-height:1.5;font-size:13px">Refunds are available for verified duplicate successful charges and for successful payments where Pitchara Pro was not activated. Other refunds are handled where required by law, including any cancellation rights that apply to you.</div>'
++'<label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;line-height:1.45;cursor:pointer"><input id="pc-ok" type="checkbox" style="width:22px;height:22px;flex:none;margin-top:1px"><span style="font-size:13px"><b>I expressly request and consent to Pitchara Pro starting immediately after my payment is successfully confirmed, before the end of any applicable seven-day cancellation period.</b></span></label>'
++'<div class="s" style="margin-top:6px">You must tick this box to continue. It is not pre-selected.</div>'
++'<button id="pc-pay" data-pc-pay disabled style="width:100%;margin-top:12px;padding:13px;border-radius:12px;border:0;background:var(--ac);color:#06210f;font:800 15px system-ui;opacity:.45">Pay GH\u20b510 with Paystack</button>'
++'<div id="pc-msg" class="s" style="margin-top:8px;min-height:16px"></div>'
++'<div class="s" style="margin-top:6px;line-height:1.6">Seller: Mamuna Adjei Mohammed (individual), Enchi, Western North, Ghana \u00b7 +233 53 778 3917 \u00b7 support@pitchara.app<br><a href="terms.html" target="_blank" rel="noopener" style="color:var(--ac)">Terms of Use</a> \u00b7 <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--ac)">Privacy Policy</a> \u00b7 <a href="mailto:support@pitchara.app" style="color:var(--ac)">Contact support</a></div></div>';
+document.body.appendChild(d)}
+async function proBuy(){const say=x=>{const e=document.getElementById("pc-msg");if(e)e.textContent=x};
+const ok=document.getElementById("pc-ok");if(!ok||!ok.checked){say("Please tick the box to continue.");return}
+const b=document.getElementById("pc-pay");if(b)b.disabled=true;
 say("Opening secure payment\u2026");
-try{const t=await sbTok();const r=await fetch(SB.url+"/functions/v1/paystack-pay",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:"{}"});const j=await r.json().catch(()=>({}));
-if(r.status===503){say("Payments are not switched on yet. Please try again soon.");return}
-if(!j.url){say("Could not start the payment. Try again.");return}
-location.href=j.url}catch(e){say("Could not start the payment. Check your connection.")}}
-window.__isPro=isPro;document.addEventListener("click",e=>{if(e.target.closest("[data-pro-buy]"))proBuy()});
+try{const t=await sbTok();const r=await fetch(SB.url+"/functions/v1/paystack-pay",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({consent:true,version:PRO_VER})});const j=await r.json().catch(()=>({}));
+if(r.status===503){say("Payments are not switched on yet. Please try again soon.");if(b)b.disabled=false;return}
+if(r.status===409){say("The terms were updated. Please reload the app and try again.");return}
+if(!j.url){say("Could not start the payment. Try again.");if(b)b.disabled=false;return}
+location.href=j.url}catch(e){say("Could not start the payment. Check your connection.");if(b)b.disabled=false}}
+window.__isPro=isPro;document.addEventListener("click",e=>{const T=e.target;if(T.closest("[data-pro-buy]"))proConfirm();else if(T.closest("[data-pc-pay]"))proBuy();else if(T.closest("[data-pc-close]")){const x=document.getElementById("proconf");if(x)x.remove()}});document.addEventListener("change",e=>{if(e.target&&e.target.id==="pc-ok"){const b=document.getElementById("pc-pay");if(b){b.disabled=!e.target.checked;b.style.opacity=e.target.checked?"1":".45"}}});
 setTimeout(proRefresh,3500);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")proRefresh()});
 try{if(/[?&]pro=1\b/.test(location.search)){history.replaceState(null,"",location.pathname);let n=0;const pt=setInterval(()=>{n++;proRefresh();if(isPro()||n>=14)clearInterval(pt)},3000)}}catch(e){}
@@ -1033,6 +1049,8 @@ function sheetHTML(){
  sec("About"),
  row("✉","Help & support","support@pitchara.app",'data-support="1"'),
  row("ⓘ","Welcome guide","",'data-welopen="1"'),
+ row("§","Terms of Use","",'data-href="terms.html"'),
+ row("§","Privacy Policy","",'data-href="privacy.html"'),
  '<div class="s" style="line-height:1.55;padding:12px 4px 4px">Data updated: '+esc2(AS||"just now")+'.<br>Scores and lineups from API-Football and football-data.org. Historical results and odds from football-data.co.uk. Predictions are statistical estimates, not betting advice.</div>',
  '<button data-reload="1" style="width:100%;padding:12px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--tx);font:700 13px system-ui">Reload latest data</button>',
  '<button data-clearall="1" style="width:100%;padding:12px;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--mu);font:600 13px system-ui">Clear saved data on this device</button>',
@@ -1068,6 +1086,7 @@ const cp=t.closest("[data-classic-preview]");if(cp){window.__footiqPlaySound?.(t
 const ct=t.closest("[data-classic-tone]");if(ct){s("fiq_classic_tone",ct.dataset.classicTone);soundPage();return}
 const sp=t.closest("[data-sound-preview-kind]");if(sp){window.__footiqPlaySound?.(true,sp.dataset.soundPreviewKind);return}
 const se=t.closest("[data-sound-event]");if(se){const x=prefs();x[se.dataset.soundEvent]=x[se.dataset.soundEvent]===false?true:false;s("fiq_sound_events",JSON.stringify(x));soundPage();return}
+{const hr=t.closest("[data-href]");if(hr){location.href=hr.getAttribute("data-href");return}}
 if(t.closest("[data-support]")){location.href="mailto:support@pitchara.app?subject=Pitchara%20support";return}
 if(t.closest("[data-opena]")){closeSettings();window.__openAlertSettings?.();return}
 if(t.closest("[data-welopen]")){closeSettings();welcome();return}
