@@ -166,6 +166,8 @@ var R=[
 ["just now","\u00e0 l\u2019instant","ahora mismo","agora mesmo"],
 ["Bookmaker prices are in the Market tab of the match page. Team news is in the Team news tab and does not yet change the probabilities.","Les cotes sont dans l\u2019onglet March\u00e9 de la page du match. Les infos \u00e9quipe sont dans l\u2019onglet Infos \u00e9quipe et ne modifient pas encore les probabilit\u00e9s.","Las cuotas est\u00e1n en la pesta\u00f1a Mercado. Las noticias est\u00e1n en la pesta\u00f1a Noticias del equipo y a\u00fan no cambian las probabilidades.","As odds est\u00e3o na aba Mercado. As not\u00edcias est\u00e3o na aba Not\u00edcias do time e ainda n\u00e3o alteram as probabilidades."],
 ["Edge","\u00c9cart","Ventaja","Vantagem"],
+["Price moves","Mouvements de cotes","Cambios de cuotas","Mudan\u00e7as de odds"],
+["When bookmaker win prices shift by 10% or more","Quand la cote de victoire bouge de 10 % ou plus","Cuando la cuota de victoria cambia un 10 % o m\u00e1s","Quando a odd de vit\u00f3ria muda 10% ou mais"],
 ["Team news","Infos \u00e9quipe","Noticias del equipo","Not\u00edcias do time"],
 ["Player availability and injury updates","Disponibilit\u00e9 des joueurs et blessures","Disponibilidad de jugadores y lesiones","Disponibilidade de jogadores e les\u00f5es"],
 ["Top football news","\u00c0 la une du football","Lo \u00faltimo del f\u00fatbol","Destaques do futebol"],

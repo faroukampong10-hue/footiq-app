@@ -863,9 +863,9 @@ document.addEventListener("click",e=>{const n=e.target.closest("[data-nf]"),s=e.
 const norm=x=>{x=String(x||"");return x==="Paris FC"?x:x.replace(/ (FC|AFC|CF)$/,"")};
 const favs=()=>{try{return JSON.parse(localStorage.getItem("fiq_fav")||"[]")}catch(e){return[]}};
 const alOn=()=>{try{return localStorage.getItem("fiq_alerts")!=="0"}catch(e){return true}};
-const ALL=["goal","pre","ko","ft","lineup","ht","2h","et","teamnews","red","topnews"];const kinds=()=>{try{const k=JSON.parse(localStorage.getItem("fiq_kinds")||"null");return Array.isArray(k)?Array.from(new Set(k.filter(x=>ALL.indexOf(x)>=0))):ALL.slice()}catch(e){return ALL.slice()}};
+const ALL=["goal","pre","ko","ft","lineup","ht","2h","et","teamnews","red","topnews","odds"];const kinds=()=>{try{const k=JSON.parse(localStorage.getItem("fiq_kinds")||"null");return Array.isArray(k)?Array.from(new Set(k.filter(x=>ALL.indexOf(x)>=0))):ALL.slice()}catch(e){return ALL.slice()}};
 const LIVE=s=>window.__sc.LIVE(s),cl=x=>window.__sc.cl(x);
-const PROK=["lineup","teamnews","red"],FREE_TEAMS=3,PRO_PRICE=10;
+const PROK=["lineup","teamnews","red","odds"],FREE_TEAMS=3,PRO_PRICE=10;
 const proUntil=()=>{try{return +localStorage.getItem("fiq_pro_until")||0}catch(e){return 0}};
 const isPro=()=>proUntil()>Date.now();
 const proTeams=()=>{const f=favs();return isPro()?f:f.slice(0,FREE_TEAMS)};
@@ -922,7 +922,8 @@ const rows=[
 ["red","Sending-off","When a red card is recorded"],
 ["goal","Goals","When a goal is recorded"],
 ["teamnews","Team news","Player availability and injury updates"],
-["topnews","Top football news","New headlines from BBC Sport football"]
+["topnews","Top football news","New headlines from BBC Sport football"],
+["odds","Price moves","When bookmaker win prices shift by 10% or more"]
 ];
 const row=(id,label,desc)=>'<button type="button" data-kind="'+id+'" aria-pressed="'+(k.includes(id)?"true":"false")+'" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 2px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--tx);text-align:left"><span style="display:block;min-width:0"><b style="display:block;font-size:14px">'+label+(PROK.indexOf(id)>=0&&!isPro()?' <span style="font-size:10px;color:var(--ac);border:1px solid var(--ac);border-radius:6px;padding:1px 5px;margin-left:4px">Pro</span>':'')+'</b><small style="display:block;color:var(--mu);font-size:11px;line-height:1.35;margin-top:2px">'+desc+'</small></span><span aria-hidden="true" style="flex:none;width:44px;height:26px;border-radius:99px;background:'+(k.includes(id)?"#238b55":"#888")+';padding:3px;box-sizing:border-box;transition:background .15s"><span style="display:block;width:20px;height:20px;border-radius:50%;background:white;margin-left:'+(k.includes(id)?"18px":"0")+';transition:margin .15s"></span></span></button>';
 const d=document.createElement("div");d.id="alsheet";d.style.cssText="position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center";
@@ -942,7 +943,7 @@ function footiqPlaySound(force,kind){
   const mode=localStorage.getItem("fiq_sound_mode")||(localStorage.getItem("fiq_sound_master")==="0"?"mute":"default");
   if(!force&&(mode==="mute"||localStorage.getItem("fiq_sound_master")==="0"))return;
   if(mode==="system"&&!force){if("Notification" in window&&Notification.permission==="granted"){const n=new Notification("Pitchara",{body:"New football alert"});setTimeout(()=>n.close(),3500)}return}
-  const prefs=JSON.parse(localStorage.getItem("fiq_sound_events")||"{}"),map={lineup:"status",pre:"status",ko:"status",ht:"status","2h":"status",et:"status",ft:"ended",goal:"goal",red:"red",teamnews:"news",topnews:"news"};
+  const prefs=JSON.parse(localStorage.getItem("fiq_sound_events")||"{}"),map={lineup:"status",pre:"status",ko:"status",ht:"status","2h":"status",et:"status",ft:"ended",goal:"goal",red:"red",teamnews:"news",topnews:"news",odds:"news"};
   const raw=String(kind||"goal"),group=raw.indexOf("classic:")===0||(!force&&mode==="classic")?"classic":(map[kind]||kind||"goal");
   if(!force&&mode==="default"&&prefs[group]===false)return;
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
