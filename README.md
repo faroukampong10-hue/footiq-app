@@ -1,1 +1,1 @@
-# footiq-app
+# Pitchara

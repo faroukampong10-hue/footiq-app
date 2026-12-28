@@ -1,5 +1,5 @@
 // Pitchara service worker: opens the app offline / fast, and shows goal / kick-off / full-time notifications.
-const CACHE = "footiq-v13";
+const CACHE = "pitchara-v14";
 const SHELL = ["./", "index.html", "i18n.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "data.json"];
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
@@ -9,7 +9,7 @@ self.addEventListener("install", e => {
   })());
 });
 self.addEventListener("activate", e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.indexOf("footiq-") === 0 && k !== CACHE) await caches.delete(k);
+  for (const k of await caches.keys()) if ((k.indexOf("footiq-") === 0 || k.indexOf("pitchara-") === 0) && k !== CACHE) await caches.delete(k);
   await self.clients.claim();
 })()));
 // Network first (so you always get the newest app and data when online), saved copy when the network is slow or gone.
@@ -40,7 +40,7 @@ self.addEventListener("push", e => {
     const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     if (!d.force && cs.some(c => c.visibilityState === "visible")) return;
     await self.registration.showNotification(d.title || "Pitchara", {
-      body: d.body || "", tag: d.tag || "footiq", renotify: true,
+      body: d.body || "", tag: d.tag || "pitchara", renotify: true,
       icon: "icon-192.png", badge: "icon-192.png", vibrate: [200, 100, 200], data: { url: d.url || "./" }
     });
   })());
