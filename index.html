@@ -896,6 +896,28 @@ if(r.status===503){say("Payments are not switched on yet. Please try again soon.
 if(r.status===409){say("The terms were updated. Please reload the app and try again.");return}
 if(!j.url){say("Could not start the payment. Try again.");if(b)b.disabled=false;return}
 location.href=j.url}catch(e){say("Could not start the payment. Check your connection.");if(b)b.disabled=false}}
+function delAcct(){
+const st=document.getElementById("setsheet");if(st)st.remove();
+const old=document.getElementById("delconf");if(old)old.remove();
+const d=document.createElement("div");d.id="delconf";d.style.cssText="position:fixed;inset:0;z-index:185;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center";
+d.innerHTML='<div role="dialog" aria-modal="true" style="width:100%;max-width:520px;max-height:92vh;overflow:auto;background:var(--card);color:var(--tx);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));font:500 14px system-ui"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">Delete my account</b><button data-del-close style="background:none;border:0;color:var(--mu);font-size:23px;min-width:40px;min-height:40px">\u00d7</button></div>'
++'<div style="margin-top:8px;line-height:1.55">This permanently deletes your Pitchara account, your Tracker data and any Pro access that is still running. <b>It cannot be undone and Pro days left are not refunded.</b></div>'
++'<div class="s" style="margin-top:8px;line-height:1.5;font-size:13px">We keep only payment and consent records (reference, amount, date), which hold no email, because they are needed for accounting and refunds. Phone alerts on this device are switched off.</div>'
++'<div style="margin-top:12px;font-weight:700;font-size:13px">Type DELETE to confirm</div><input id="del-in" autocomplete="off" autocapitalize="characters" style="width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:600 16px system-ui">'
++'<button id="del-go" data-del-go disabled style="width:100%;margin-top:12px;padding:13px;border-radius:12px;border:0;background:var(--bad);color:#fff;font:800 15px system-ui;opacity:.45">Delete my account</button>'
++'<div id="del-msg" class="s" style="margin-top:8px;min-height:16px"></div></div>';
+document.body.appendChild(d)}
+async function delGo(){const say=x=>{const e=document.getElementById("del-msg");if(e)e.textContent=x};
+const i=document.getElementById("del-in");if(!i||i.value.trim()!=="DELETE"){say("Type DELETE in capital letters to continue.");return}
+const b=document.getElementById("del-go");if(b)b.disabled=true;say("Deleting\u2026");
+try{const t=await sbTok();const r=await fetch(SB.url+"/functions/v1/delete-account",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({confirm:"DELETE"})});const j=await r.json().catch(()=>({}));
+if(!j.ok){say("Could not delete the account. Try again, or email support@pitchara.app.");if(b)b.disabled=false;return}
+try{await pushOff()}catch(e){}
+try{localStorage.removeItem("fiq_s");localStorage.removeItem("fiq_pro_until")}catch(e){}
+const x=document.getElementById("delconf");if(x)x.innerHTML='<div style="width:100%;max-width:520px;background:var(--card);color:var(--tx);border-radius:20px 20px 0 0;padding:22px 18px calc(26px + env(safe-area-inset-bottom));font:500 14px system-ui"><b style="font-size:18px">Account deleted</b><div style="margin-top:8px;line-height:1.5">Your account and Tracker data have been removed. Thank you for using Pitchara.</div><button onclick="location.href=location.pathname" style="width:100%;margin-top:14px;padding:13px;border-radius:12px;border:0;background:var(--ac);color:#06210f;font:800 15px system-ui">Close</button></div>'}
+catch(e){say("Could not delete. Check your connection.");if(b)b.disabled=false}}
+document.addEventListener("click",e=>{const T=e.target;if(T.closest("[data-delacct]"))delAcct();else if(T.closest("[data-del-go]"))delGo();else if(T.closest("[data-del-close]")){const x=document.getElementById("delconf");if(x)x.remove()}});
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="del-in"){const b=document.getElementById("del-go"),ok=e.target.value.trim()==="DELETE";if(b){b.disabled=!ok;b.style.opacity=ok?"1":".45"}}});
 window.__isPro=isPro;document.addEventListener("click",e=>{const T=e.target;if(T.closest("[data-pro-buy]"))proConfirm();else if(T.closest("[data-pc-pay]"))proBuy();else if(T.closest("[data-pc-close]")){const x=document.getElementById("proconf");if(x)x.remove()}});document.addEventListener("change",e=>{if(e.target&&e.target.id==="pc-ok"){const b=document.getElementById("pc-pay");if(b){b.disabled=!e.target.checked;b.style.opacity=e.target.checked?"1":".45"}}});
 setTimeout(proRefresh,3500);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")proRefresh()});
@@ -1047,6 +1069,7 @@ function sheetHTML(){
  row("☆","Enable teams",f.length?f.length+" selected":"None selected",'data-teams-open="1"'),
  row("☷","Notification types","",'data-opena="1"'),
  row("♫","Notification sounds","",'data-sounds-open="1"'),
+ (SB.s?sec("Account")+row("\u2716","Delete my account","",'data-delacct="1"'):""),
  sec("About"),
  row("✉","Help & support","support@pitchara.app",'data-support="1"'),
  row("ⓘ","Welcome guide","",'data-welopen="1"'),
