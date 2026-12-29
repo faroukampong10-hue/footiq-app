@@ -341,7 +341,23 @@ def parse_news(xml_text, source, now):
         blurb = _clean(g("description"))
         if len(blurb) > 160:
             blurb = blurb[:157].rsplit(" ", 1)[0] + "..."
-        out.append({"title": title, "blurb": blurb, "url": link, "source": source, "time": dt.strftime("%Y-%m-%dT%H:%M:%SZ")})
+        img = ""
+        for ch in it:
+            t = ch.tag.rsplit("}", 1)[-1].lower()
+            u = (ch.get("url") or "").strip()
+            typ = (ch.get("type") or ch.get("medium") or "").lower()
+            if u.startswith("http://"):
+                u = "https://" + u[7:]
+            if u.startswith("https://") and (t == "thumbnail" or (t in ("enclosure", "content") and (typ.startswith("image") or typ == ""
+                                              and re.search(r"\.(jpe?g|png|webp)(\?|$)", u, re.I)))):
+                img = u
+                if t == "thumbnail":
+                    continue
+                break
+        a = {"title": title, "blurb": blurb, "url": link, "source": source, "time": dt.strftime("%Y-%m-%dT%H:%M:%SZ")}
+        if img:
+            a["img"] = img
+        out.append(a)
     return out
 
 def club_patterns(leagues):
