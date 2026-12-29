@@ -171,6 +171,7 @@ var R=[
 ["\ud83d\udcc8 Biggest price moves","\ud83d\udcc8 Plus fortes variations de cotes","\ud83d\udcc8 Mayores cambios de cuotas","\ud83d\udcc8 Maiores mudan\u00e7as de odds"],
 ["Win prices since first seen","Cotes de victoire depuis la premi\u00e8re observation","Cuotas de victoria desde que las vimos","Odds de vit\u00f3ria desde a primeira vez"],
 ["\u25bc = price shortened (seen as more likely). Not betting advice.","\u25bc = cote en baisse (vue comme plus probable). Pas un conseil de pari.","\u25bc = cuota a la baja (vista como m\u00e1s probable). No es consejo de apuestas.","\u25bc = odd em queda (vista como mais prov\u00e1vel). N\u00e3o \u00e9 conselho de apostas."],
+["Video","Vid\u00e9o","V\u00eddeo","V\u00eddeo"],
 ["Team news","Infos \u00e9quipe","Noticias del equipo","Not\u00edcias do time"],
 ["Player availability and injury updates","Disponibilit\u00e9 des joueurs et blessures","Disponibilidad de jugadores y lesiones","Disponibilidade de jogadores e les\u00f5es"],
 ["Top football news","\u00c0 la une du football","Lo \u00faltimo del f\u00fatbol","Destaques do futebol"],

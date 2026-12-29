@@ -319,7 +319,7 @@ def _clean(s):
     return re.sub(r"\s+", " ", s).strip()
 
 def parse_news(xml_text, source, now):
-    """RSS 2.0 items -> dicts. Skips video items and anything without a title, link or date."""
+    """RSS 2.0 items -> dicts (video items are kept and flagged). Skips anything without a title, link or date."""
     out = []
     root = ET.fromstring(xml_text.strip())
     for it in root.iter("item"):
@@ -327,8 +327,9 @@ def parse_news(xml_text, source, now):
             e = it.find(tag)
             return (e.text or "").strip() if e is not None else ""
         title, link, cat = _clean(g("title")), g("link"), g("category")
-        if not title or not re.match(r"https?://", link) or cat.lower() == "video":
+        if not title or not re.match(r"https?://", link):
             continue
+        is_video = cat.lower() == "video" or "/av/" in link or "/video" in link.lower()
         try:
             dt = parsedate_to_datetime(g("pubDate"))
             dt = dt.astimezone(datetime.timezone.utc).replace(tzinfo=None) if dt.tzinfo else dt
@@ -357,6 +358,8 @@ def parse_news(xml_text, source, now):
         a = {"title": title, "blurb": blurb, "url": link, "source": source, "time": dt.strftime("%Y-%m-%dT%H:%M:%SZ")}
         if img:
             a["img"] = img
+        if is_video:
+            a["video"] = True
         out.append(a)
     return out
 
