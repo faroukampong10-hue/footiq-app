@@ -1228,6 +1228,13 @@ function favId(mk,sel){if(mk==="Goals Over/Under"){const w=sel.split(" ");return
  if(mk==="Exact Score")return "cs_"+sel.replace(":","_");return "mw_"+sel.toLowerCase()}
 function ago(t){const s=Math.max(0,(Date.now()-Date.parse(t))/6e4);return s<2?"just now":s<90?Math.round(s)+" min ago":s<2880?Math.round(s/60)+" h ago":Math.round(s/1440)+" days ago"}
 const pc=x=>Math.round(x*100)+"%";
+function riskPicks(u,f,pm,by){
+ const lab=(mk,sel)=>mk==="Match Winner"?(sel==="Home"?u[2]+" to win":sel==="Away"?u[3]+" to win":"Draw"):mk==="Double Chance"?sel.replace("Home",u[2]).replace("Away",u[3]).replace("/"," or "):mk==="Goals Over/Under"?sel+" goals":mk==="Both Teams Score"?(sel==="Yes"?"Both teams score":"Not both teams score"):mk==="Home/Away"?(sel==="Home"?u[2]:u[3])+" (draw no bet)":"Exact score "+sel.replace(":"," \u2013 ");
+ const C=Object.keys(f).map(k=>{const i=k.indexOf("|"),mk=k.slice(0,i),sel=k.slice(i+1),r=by[mk]&&by[mk][sel],p=pm[k]!=null?pm[k]:f[k];return{mk,sel,p,odds:r?Number(r.best_odds):null,label:lab(mk,sel),ex:mk==="Exact Score"}}).filter(c=>c.p>=.05);
+ const has=Object.keys(by).length>0,ok=c=>!has||c.odds;
+ const pick=(lo,hi,tg,allowEx)=>{const a=C.filter(c=>ok(c)&&c.p>=lo&&c.p<hi&&(allowEx||!c.ex)&&!(c.mk==="Double Chance"&&lo>=.7&&c.p>.93)&&!(c.odds&&c.odds<1.12));a.sort((x,y)=>Math.abs(x.p-tg)-Math.abs(y.p-tg));return a[0]||null};
+ const T=[["Low risk","var(--ac)",pick(.68,1,.78,false),"Most likely to land, small return"],["Medium risk","var(--am)",pick(.42,.68,.54,false),"Around a coin flip"],["High risk","var(--bad)",pick(.08,.42,.24,true),"Unlikely, bigger return"]];
+ return '<div class="card"><b>Risk picks for this match</b><div class="s" style="margin:3px 0 4px">One idea per risk level, based on '+(has?"the bookmaker-implied chance":"Pitchara estimates")+'.</div>'+T.map(t=>t[2]?'<div style="display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)"><span style="flex:none;width:8px;align-self:stretch;border-radius:4px;background:'+t[1]+'"></span><div style="flex:1;min-width:0"><div class="s" style="color:'+t[1]+';font-weight:700">'+t[0]+'</div><div style="font-weight:700;font-size:14px">'+E(t[2].label)+'</div><div class="s">'+t[3]+'</div></div><div style="text-align:right"><div style="font:800 17px system-ui">'+Math.round(t[2].p*100)+'%</div><div class="s">'+(t[2].odds?"best "+t[2].odds.toFixed(2):"chance")+'</div></div></div>':"").join("")+'<div class="s" style="margin-top:6px">Ideas, not advice. Every bet can lose, and Pitchara has no proven edge over the market.</div></div>'}
 function marketHTML(u,rows){
  const f=fiq(u),by={};rows.forEach(r=>{(by[r.market]=by[r.market]||{})[r.selection]=r});
  const favs=getMarketFavs(),books=Math.max(...rows.map(r=>r.books||0)),upd=rows.reduce((a,r)=>r.updated_at>a?r.updated_at:a,"");
@@ -1250,13 +1257,13 @@ function marketHTML(u,rows){
  const dn=row("Home/Away","Home",u[2]+" \u00b7 Draw no bet")+row("Home/Away","Away",u[3]+" \u00b7 Draw no bet");
  const ex=rows.filter(r=>r.market==="Exact Score").sort((a,b)=>a.mid_odds-b.mid_odds).map(r=>row("Exact Score",r.selection,r.selection.replace(":"," \u2013 "))).join("");
  const fv=Object.entries(favs);
- return '<div class="s" style="margin:2px 0 6px">Bookmaker prices \u00b7 updated '+ago(upd)+' \u00b7 '+books+' bookmakers</div>'
+ return riskPicks(u,f,pm,by)+'<div class="s" style="margin:10px 0 6px">Bookmaker prices \u00b7 updated '+ago(upd)+' \u00b7 '+books+' bookmakers</div>'
  +(fv.length?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">'+fv.map(([i,v])=>'<span style="border:1px solid var(--line);border-radius:18px;padding:5px 9px;font-size:11px">\u2605 '+E(v.label||i)+'</span>').join("")+'</div>':'<div class="s" style="margin:4px 0 6px">Tap \u2606 beside any selection to save it.</div>')
  +sec("Match winner","",mw1)+sec("Goals over / under","",ou)+sec("Both teams to score","",bt)+sec("Double chance","",dc)+sec("Draw no bet","",dn,"Draw is refunded.")+sec("Most likely exact scores","",ex,"Market % includes the bookmaker margin here.")
  +'<div class="note">\u25bc / \u25b2 = price shortened / drifted since we first saw it (shorter price = more likely). Best = highest price across bookmakers. Market % is the median price with the bookmaker margin removed. Edge is Pitchara minus market, in points. Pitchara has no proven edge over the market, and this is not betting advice.</div>'}
 async function market(u,m,mb,my){
  let html;try{const f=await fixture(u,m),rows=f?await get("match_odds?select=market,selection,mid_odds,best_odds,books,updated_at,open_odds&fixture_id=eq."+f.fixture_id):[];
-  html=rows.length?marketHTML(u,rows):'<div class="note">Bookmaker prices appear about 2\u20133 days before kick-off. Until then, these are Pitchara estimates.</div>'+modelMarkets(u)}
+  html=rows.length?marketHTML(u,rows):riskPicks(u,fiq(u),{},{})+'<div class="note">Bookmaker prices appear about 2\u20133 days before kick-off. Until then, these are Pitchara estimates.</div>'+modelMarkets(u)}
  catch(e){html='<div class="note">Bookmaker prices could not be loaded. Showing Pitchara estimates.</div>'+modelMarkets(u)}
  if(my===tok&&document.getElementById("mb")===mb)mb.innerHTML='<div style="font-size:21px;font-weight:800;margin:8px 0 10px">Market</div>'+html}
 const nz=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]/g," ").trim();
