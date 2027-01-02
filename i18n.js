@@ -188,6 +188,7 @@ var R=[
 ["Ideas, not advice. Every bet can lose, and Pitchara has no proven edge over the market.","Des id\u00e9es, pas des conseils. Tout pari peut perdre et Pitchara n\u2019a pas d\u2019avantage prouv\u00e9 sur le march\u00e9.","Ideas, no consejos. Toda apuesta puede perderse y Pitchara no tiene ventaja probada sobre el mercado.","Ideias, n\u00e3o conselhos. Toda aposta pode perder e o Pitchara n\u00e3o tem vantagem comprovada sobre o mercado."],
 ["Both teams score","Les deux \u00e9quipes marquent","Ambos equipos marcan","Ambas marcam"],
 ["Not both teams score","Pas les deux \u00e9quipes marquent","No marcan ambos equipos","N\u00e3o marcam ambas"],
+["+ Tracker","+ Suivi","+ Seguimiento","+ Acompanhamento"],
 ["Team news","Infos \u00e9quipe","Noticias del equipo","Not\u00edcias do time"],
 ["Player availability and injury updates","Disponibilit\u00e9 des joueurs et blessures","Disponibilidad de jugadores y lesiones","Disponibilidade de jogadores e les\u00f5es"],
 ["Top football news","\u00c0 la une du football","Lo \u00faltimo del f\u00fatbol","Destaques do futebol"],
