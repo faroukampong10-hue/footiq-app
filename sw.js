@@ -1,5 +1,5 @@
 // Pitchara service worker: opens the app offline / fast, and shows goal / kick-off / full-time notifications.
-const CACHE = "pitchara-v20";
+const CACHE = "pitchara-v21";
 const SHELL = ["./", "index.html", "i18n.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "data.json"];
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
